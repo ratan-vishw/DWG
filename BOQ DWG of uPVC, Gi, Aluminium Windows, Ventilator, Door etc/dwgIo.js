@@ -68,8 +68,18 @@
         const layers = {};
         const importedEntities = [];
         let inSection = null;
-        let inTable = null;
         let currentEntity = null;
+        let activePolyline = null;
+
+        function cleanMtext(raw) {
+            return String(raw || '')
+                .replace(/\\P/gi, ' ')
+                .replace(/\\~/g, ' ')
+                .replace(/\{\\[^;]+;([^}]*)\}/g, '$1')
+                .replace(/\\[A-Za-z][^;]*;/g, '')
+                .replace(/[{}]/g, '')
+                .trim();
+        }
 
         for (let i = 0; i < pairs.length; i++) {
             const { code, val } = pairs[i];
@@ -83,6 +93,14 @@
             }
 
             if (code === 0 && val === 'ENDSEC') {
+                if (activePolyline) {
+                    importedEntities.push(activePolyline);
+                    activePolyline = null;
+                }
+                if (currentEntity) {
+                    importedEntities.push(currentEntity);
+                    currentEntity = null;
+                }
                 inSection = null;
                 continue;
             }
@@ -108,15 +126,47 @@
             // --- ENTITY PARSING ---
             if (inSection === 'ENTITIES') {
                 if (code === 0) {
-                    if (currentEntity) {
+                    if (val === 'VERTEX' && activePolyline) {
+                        if (currentEntity && currentEntity.type === 'VERTEX' && !isNaN(currentEntity.x) && !isNaN(currentEntity.y)) {
+                            activePolyline.vertices.push({ x: currentEntity.x, y: currentEntity.y });
+                        }
+                        currentEntity = { type: 'VERTEX', x: NaN, y: NaN };
+                        continue;
+                    }
+                    if (val === 'SEQEND' && activePolyline) {
+                        if (currentEntity && currentEntity.type === 'VERTEX' && !isNaN(currentEntity.x) && !isNaN(currentEntity.y)) {
+                            activePolyline.vertices.push({ x: currentEntity.x, y: currentEntity.y });
+                        }
+                        importedEntities.push(activePolyline);
+                        activePolyline = null;
+                        currentEntity = null;
+                        continue;
+                    }
+
+                    if (currentEntity && currentEntity.type !== 'VERTEX') {
                         importedEntities.push(currentEntity);
                         currentEntity = null;
                     }
 
-                    if (['LINE', 'LWPOLYLINE', 'POLYLINE', 'CIRCLE', 'ARC', 'TEXT', 'MTEXT', 'DIMENSION'].includes(val)) {
+                    if (val === 'POLYLINE') {
+                        activePolyline = { type: 'LWPOLYLINE', layer: '0', color: null, vertices: [], closed: false };
+                        currentEntity = null;
+                    } else if (['LINE', 'LWPOLYLINE', 'CIRCLE', 'ARC', 'TEXT', 'MTEXT', 'DIMENSION'].includes(val)) {
                         currentEntity = { type: val, layer: '0', color: null, vertices: [] };
                     }
+                } else if (activePolyline && !currentEntity) {
+                    if (code === 8) activePolyline.layer = val;
+                    else if (code === 70) activePolyline.closed = (parseInt(val, 10) & 1) === 1;
+                    else if (code === 62) {
+                        const aci = parseInt(val, 10);
+                        activePolyline.color = ACI_TO_HEX[Math.abs(aci)] || '#94a3b8';
+                    }
                 } else if (currentEntity) {
+                    if (currentEntity.type === 'VERTEX') {
+                        if (code === 10) currentEntity.x = parseFloat(val);
+                        else if (code === 20) currentEntity.y = parseFloat(val);
+                        continue;
+                    }
                     if (code === 8) currentEntity.layer = val;
                     else if (code === 62) {
                         const aci = parseInt(val, 10);
@@ -144,29 +194,35 @@
                         else if (code === 50) currentEntity.startAngle = (parseFloat(val) * Math.PI) / 180;
                         else if (code === 51) currentEntity.endAngle = (parseFloat(val) * Math.PI) / 180;
                     } else if (currentEntity.type === 'TEXT' || currentEntity.type === 'MTEXT') {
-                        if (code === 1) currentEntity.text = val;
+                        if (code === 1 || code === 3) currentEntity.text = (currentEntity.text || '') + val;
                         else if (code === 10) currentEntity.x = parseFloat(val);
                         else if (code === 20) currentEntity.y = parseFloat(val);
                         else if (code === 40) currentEntity.height = parseFloat(val);
                         else if (code === 50) currentEntity.rotation = parseFloat(val);
                     } else if (currentEntity.type === 'DIMENSION') {
                         if (code === 1) currentEntity.text = val;
-                        else if (code === 10) currentEntity.x1 = parseFloat(val);
-                        else if (code === 20) currentEntity.y1 = parseFloat(val);
-                        else if (code === 11) currentEntity.x2 = parseFloat(val);
-                        else if (code === 21) currentEntity.y2 = parseFloat(val);
+                        else if (code === 10) currentEntity.dimX = parseFloat(val);
+                        else if (code === 20) currentEntity.dimY = parseFloat(val);
+                        else if (code === 11) currentEntity.midX = parseFloat(val);
+                        else if (code === 21) currentEntity.midY = parseFloat(val);
+                        else if (code === 13) currentEntity.x1 = parseFloat(val);
+                        else if (code === 23) currentEntity.y1 = parseFloat(val);
+                        else if (code === 14) currentEntity.x2 = parseFloat(val);
+                        else if (code === 24) currentEntity.y2 = parseFloat(val);
                         else if (code === 42) currentEntity.measuredVal = parseFloat(val);
                     }
                 }
             }
         }
 
-        if (currentEntity) {
+        if (activePolyline) importedEntities.push(activePolyline);
+        if (currentEntity && currentEntity.type !== 'VERTEX') {
             importedEntities.push(currentEntity);
         }
 
         // Convert parsed raw DXF entities into CADCore Entities
         const resultScene = targetScene || new cadCore.CADScene();
+        const addedEntities = [];
 
         // Register imported layers
         Object.keys(layers).forEach(name => {
@@ -190,7 +246,7 @@
             const col = ent.color || (resultScene.layers[layerName] ? resultScene.layers[layerName].color : '#94a3b8');
 
             if (ent.type === 'LINE' && !isNaN(ent.x1) && !isNaN(ent.y1) && !isNaN(ent.x2) && !isNaN(ent.y2)) {
-                resultScene.addEntity(new cadCore.LineEntity({
+                addedEntities.push(resultScene.addEntity(new cadCore.LineEntity({
                     x1: ent.x1,
                     y1: -ent.y1,
                     x2: ent.x2,
@@ -198,53 +254,77 @@
                     layer: layerName,
                     color: col,
                     isCustom: true
-                }));
+                })));
             } else if (ent.type === 'LWPOLYLINE' && ent.vertices.length > 0) {
                 const inverted = ent.vertices.map(v => ({ x: v.x, y: -v.y }));
-                resultScene.addEntity(new cadCore.PolylineEntity({
+                addedEntities.push(resultScene.addEntity(new cadCore.PolylineEntity({
                     vertices: inverted,
                     closed: !!ent.closed,
                     layer: layerName,
                     color: col,
                     isCustom: true
-                }));
+                })));
             } else if (ent.type === 'CIRCLE' && !isNaN(ent.cx) && !isNaN(ent.cy) && !isNaN(ent.r)) {
-                resultScene.addEntity(new cadCore.CircleEntity({
+                addedEntities.push(resultScene.addEntity(new cadCore.CircleEntity({
                     cx: ent.cx,
                     cy: -ent.cy,
                     r: ent.r,
                     layer: layerName,
                     color: col,
                     isCustom: true
-                }));
+                })));
             } else if (ent.type === 'ARC' && !isNaN(ent.cx) && !isNaN(ent.cy) && !isNaN(ent.r)) {
-                resultScene.addEntity(new cadCore.ArcEntity({
+                // Flipping Y swaps start/end angles and negates them in canvas clockwise space
+                const sAng = -(ent.endAngle !== undefined ? ent.endAngle : Math.PI);
+                const eAng = -(ent.startAngle !== undefined ? ent.startAngle : 0);
+                addedEntities.push(resultScene.addEntity(new cadCore.ArcEntity({
                     cx: ent.cx,
                     cy: -ent.cy,
                     r: ent.r,
-                    startAngle: ent.startAngle || 0,
-                    endAngle: ent.endAngle || Math.PI,
+                    startAngle: sAng,
+                    endAngle: eAng,
                     layer: layerName,
                     color: col,
                     isCustom: true
-                }));
+                })));
             } else if ((ent.type === 'TEXT' || ent.type === 'MTEXT') && ent.text) {
-                resultScene.addEntity(new cadCore.TextEntity({
-                    x: ent.x || 0,
-                    y: -(ent.y || 0),
-                    text: ent.text,
-                    height: ent.height || 14,
-                    rotation: ent.rotation ? -ent.rotation : 0,
-                    layer: layerName,
+                const cleaned = cleanMtext(ent.text);
+                if (cleaned) {
+                    addedEntities.push(resultScene.addEntity(new cadCore.TextEntity({
+                        x: ent.x || 0,
+                        y: -(ent.y || 0),
+                        text: cleaned,
+                        height: ent.height || 14,
+                        rotation: ent.rotation ? -ent.rotation : 0,
+                        layer: layerName,
+                        color: col,
+                        isCustom: true
+                    })));
+                }
+            } else if (ent.type === 'DIMENSION' && !isNaN(ent.x1) && !isNaN(ent.y1) && !isNaN(ent.x2) && !isNaN(ent.y2)) {
+                const isVert = Math.abs(ent.y2 - ent.y1) > Math.abs(ent.x2 - ent.x1);
+                const dimPos = isVert ? (!isNaN(ent.dimX) ? ent.dimX : ent.x1 - 40) : (!isNaN(ent.dimY) ? -ent.dimY : -ent.y1 + 40);
+                const measured = !isNaN(ent.measuredVal) ? Math.round(ent.measuredVal) : Math.round(Math.hypot(ent.x2 - ent.x1, ent.y2 - ent.y1));
+                const txt = ent.text && ent.text !== '<>' ? cleanMtext(ent.text) : `${measured} mm`;
+                addedEntities.push(resultScene.addEntity(new cadCore.DimensionEntity({
+                    x1: ent.x1,
+                    y1: -ent.y1,
+                    x2: ent.x2,
+                    y2: -ent.y2,
+                    isVertical: isVert,
+                    dimPos: dimPos,
+                    text: txt,
+                    layer: 'A-ANNO-DIMS',
                     color: col,
                     isCustom: true
-                }));
+                })));
             }
         });
 
         return {
             scene: resultScene,
-            entityCount: importedEntities.length,
+            entities: addedEntities,
+            entityCount: addedEntities.length,
             layerCount: Object.keys(layers).length
         };
     }
@@ -312,21 +392,24 @@
      * Converts a selected region or entities from an imported DWG/DXF into a Parametric BOQ Card.
      */
     function extractElevationToBOQ(entitiesOrBbox, options = {}) {
+        const scale = options.scale && options.scale > 0 ? options.scale : 1;
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         let candidateLines = [];
 
         if (Array.isArray(entitiesOrBbox)) {
-            // Filter out dimension and annotation text entities so dims/ticks outside frame do not inflate elevation bounds
+            // Filter out dimension, annotation text, and titleblock entities so they do not inflate elevation bounds
             const structuralEntities = entitiesOrBbox.filter(ent => {
                 if (!ent) return false;
+                if (ent.meta && ent.meta.isTitleBlock) return false;
                 const layer = (ent.layer || '').toUpperCase();
                 const type = (ent.type || '').toUpperCase();
-                if (layer.includes('DIM') || layer.includes('ANNO') || type === 'DIMENSION' || type === 'TEXT' || type === 'MTEXT') {
+                if (layer.includes('DIM') || layer.includes('ANNO') || layer.includes('PLAN') || type === 'DIMENSION' || type === 'TEXT' || type === 'MTEXT') {
                     return false;
                 }
                 return true;
             });
-            const targetEnts = structuralEntities.length > 0 ? structuralEntities : entitiesOrBbox;
+            const withoutHrdw = structuralEntities.filter(ent => !(ent.layer || '').toUpperCase().includes('HRDW'));
+            const targetEnts = withoutHrdw.length > 0 ? withoutHrdw : (structuralEntities.length > 0 ? structuralEntities : entitiesOrBbox);
             targetEnts.forEach(ent => {
                 if (typeof ent.getBoundingBox === 'function') {
                     const b = ent.getBoundingBox();
@@ -334,7 +417,21 @@
                     if (b.minY < minY) minY = b.minY;
                     if (b.maxX > maxX) maxX = b.maxX;
                     if (b.maxY > maxY) maxY = b.maxY;
-                    if (ent.type === 'LINE') candidateLines.push(ent);
+                    if (ent.type === 'LINE') {
+                        candidateLines.push(ent);
+                    } else if (ent.type === 'RECT') {
+                        candidateLines.push({ x1: ent.x, y1: ent.y, x2: ent.x + ent.w, y2: ent.y });
+                        candidateLines.push({ x1: ent.x + ent.w, y1: ent.y, x2: ent.x + ent.w, y2: ent.y + ent.h });
+                        candidateLines.push({ x1: ent.x + ent.w, y1: ent.y + ent.h, x2: ent.x, y2: ent.y + ent.h });
+                        candidateLines.push({ x1: ent.x, y1: ent.y + ent.h, x2: ent.x, y2: ent.y });
+                    } else if (ent.type === 'LWPOLYLINE' && Array.isArray(ent.vertices) && ent.vertices.length >= 2) {
+                        const n = ent.closed ? ent.vertices.length : ent.vertices.length - 1;
+                        for (let k = 0; k < n; k++) {
+                            const p1 = ent.vertices[k];
+                            const p2 = ent.vertices[(k + 1) % ent.vertices.length];
+                            candidateLines.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
+                        }
+                    }
                 }
             });
         } else if (entitiesOrBbox && typeof entitiesOrBbox === 'object') {
@@ -344,68 +441,90 @@
             maxY = entitiesOrBbox.maxY || 1000;
         }
 
-        const width = Math.round(Math.abs(maxX - minX));
-        const height = Math.round(Math.abs(maxY - minY));
+        const rawWidth = Math.abs(maxX - minX);
+        const rawHeight = Math.abs(maxY - minY);
+        const width = Math.round(rawWidth / scale);
+        const height = Math.round(rawHeight / scale);
 
-        if (width < 100 || height < 100) {
+        if (!isFinite(width) || !isFinite(height) || width < 100 || height < 100) {
             throw new Error(`Invalid elevation bounds: ${width} x ${height} mm. Elevation must be at least 100x100mm.`);
         }
 
-        // Count horizontal and vertical dividing lines within 20% to 80% span
-        let verticalMullions = 0;
-        let horizontalTransoms = 0;
+        // Count distinct horizontal transoms and vertical mullions within 15% to 85% span
+        const verticalPositions = [];
+        const horizontalPositions = [];
         let transomHeight = Math.round(height * 0.3);
         let mullionWidth = Math.round(width / 2);
 
         candidateLines.forEach(l => {
-            const isH = Math.abs(l.y1 - l.y2) <= 5 && Math.abs(l.x2 - l.x1) > width * 0.5;
-            const isV = Math.abs(l.x1 - l.x2) <= 5 && Math.abs(l.y2 - l.y1) > height * 0.5;
+            const isH = Math.abs(l.y1 - l.y2) <= 5 * scale && Math.abs(l.x2 - l.x1) > rawWidth * 0.45;
+            const isV = Math.abs(l.x1 - l.x2) <= 5 * scale && Math.abs(l.y2 - l.y1) > rawHeight * 0.45;
 
             if (isH) {
-                const distFromBottom = Math.abs(l.y1 - maxY);
-                if (distFromBottom > height * 0.15 && distFromBottom < height * 0.85) {
-                    horizontalTransoms++;
-                    transomHeight = Math.round(distFromBottom);
+                const distFromTop = Math.abs(l.y1 - minY) / scale;
+                if (distFromTop > height * 0.15 && distFromTop < height * 0.85) {
+                    if (!horizontalPositions.some(p => Math.abs(p - distFromTop) < 35)) {
+                        horizontalPositions.push(distFromTop);
+                        transomHeight = Math.round(distFromTop);
+                    }
                 }
             }
             if (isV) {
-                const distFromLeft = Math.abs(l.x1 - minX);
-                if (distFromLeft > width * 0.2 && distFromLeft < width * 0.8) {
-                    verticalMullions++;
-                    mullionWidth = Math.round(distFromLeft);
+                const distFromLeft = Math.abs(l.x1 - minX) / scale;
+                if (distFromLeft > width * 0.15 && distFromLeft < width * 0.85) {
+                    if (!verticalPositions.some(p => Math.abs(p - distFromLeft) < 35)) {
+                        verticalPositions.push(distFromLeft);
+                        mullionWidth = Math.round(distFromLeft);
+                    }
                 }
             }
         });
 
+        const verticalMullions = verticalPositions.length;
+        const horizontalTransoms = horizontalPositions.length;
+
         // Infer fenestration type based on detected proportions & mullions
         let inferredType = 'casement_transom';
         if (height >= 2000) {
-            inferredType = (width >= 1200) ? 'double_door_french' : 'casement_door';
+            inferredType = (width >= 1500) ? 'double_door_french' : (horizontalTransoms >= 1 ? 'door_with_transom' : 'casement_door');
         } else if (width >= 1800 && verticalMullions >= 2) {
             inferredType = 'casement_triple';
-        } else if (width > height * 1.3) {
+        } else if (width > height * 1.3 && horizontalTransoms === 0) {
             inferredType = 'sliding_3track';
         } else if (horizontalTransoms >= 1) {
             inferredType = 'casement_transom';
+        } else if (verticalMullions >= 1) {
+            inferredType = 'casement_double_fix_open';
         } else {
             inferredType = 'casement_single';
         }
 
-        const markCode = options.mark || 'W_DWG_' + Math.floor(10 + Math.random() * 90);
+        const db = (typeof window !== 'undefined' && window.CAD_DB) || null;
+        const markCode = (db && typeof db.getTypeCode === 'function')
+            ? db.getTypeCode(inferredType)
+            : (options.mark || 'W_DWG_' + Math.floor(10 + Math.random() * 90));
+        const descName = (db && typeof db.getTypeName === 'function')
+            ? db.getTypeName(inferredType)
+            : 'CAD Extracted Elevation';
         const areaSqFt = (width * height / 1000000) * 10.76391;
 
         return {
             id: 'card_dwg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
             code: markCode,
             type: inferredType,
+            desc: descName + ' (from CAD)',
+            location: options.location || 'CAD Extracted',
+            hardware: inferredType.startsWith('sliding') ? 'Heavy-Duty Tandem Rollers + Pop-Up Crescent Lock' : 'Multi-Point Espag Gear + Keyed Handle',
+            reinforcement: height >= 2000 ? '2.0 mm Heavy-Duty Galvanised Steel' : '1.5 mm Galvanised Steel (IS 277)',
+            mesh: inferredType === 'sliding_3track' ? 'SS 304 High-Tensile Security Wire Mesh' : 'None',
             width: width,
             height: height,
             transomHeight: transomHeight,
             mullionWidth: mullionWidth,
-            profileColor: '#18202c',
-            colorName: 'BLACK',
+            profileColor: '#ffffff',
+            colorName: 'WHITE',
             profileSeries: inferredType.startsWith('sliding') ? 'Veka - I 60 Sliding Series' : 'OKOTECH - O7 CASEMENT SERIES',
-            glassType: '5mm Clear Toughened',
+            glassType: height >= 2000 ? '6 MM CLEAR TOUGHENED GLASS' : '5mm Clear Toughened',
             weight: parseFloat((areaSqFt * 1.95).toFixed(2)),
             qty: 1,
             flipHorizontal: false,

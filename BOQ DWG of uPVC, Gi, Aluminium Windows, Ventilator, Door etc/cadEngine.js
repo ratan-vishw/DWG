@@ -180,6 +180,7 @@
             this.h = props.h || 0;
             this.fillColor = props.fillColor || null;
             this.fillOpacity = props.fillOpacity !== undefined ? props.fillOpacity : 1.0;
+            this.innerInset = props.innerInset || 0; // > 0 draws a hollow frame ring (keeps glass cutout transparent)
         }
 
         getBoundingBox() {
@@ -193,6 +194,12 @@
         containsPoint(px, py, tolerance) {
             const tol = tolerance || 5;
             const b = this.getBoundingBox();
+            if (this.fillColor && this.innerInset > 0 && b.width > 2 * this.innerInset && b.height > 2 * this.innerInset) {
+                const inOuter = px >= b.minX - tol && px <= b.maxX + tol && py >= b.minY - tol && py <= b.maxY + tol;
+                const inHole = px > b.minX + this.innerInset + tol && px < b.maxX - this.innerInset - tol &&
+                    py > b.minY + this.innerInset + tol && py < b.maxY - this.innerInset - tol;
+                return inOuter && !inHole;
+            }
             if (this.fillColor) {
                 return px >= b.minX - tol && px <= b.maxX + tol && py >= b.minY - tol && py <= b.maxY + tol;
             }
@@ -466,9 +473,10 @@
             super('HATCH', props);
             this.boundary = props.boundary || []; // [{x, y}]
             this.pattern = props.pattern || 'flymesh'; // flymesh | diagonal | glass_tint
-            this.spacing = props.spacing || 12;
+            this.spacing = props.spacing || 10;
             this.angle = props.angle || 45; // degrees
             this.hatchColor = props.hatchColor || 'rgba(148, 163, 184, 0.4)';
+            this.fillColor = props.fillColor || null;
         }
 
         getBoundingBox() {
@@ -512,6 +520,8 @@
             this.history = [];
             this.historyIndex = -1;
             this.activeLayer = 'A-DRAFT';
+            this.exportScale = 1;
+            this.exportOrigin = { x: 0, y: 0 };
         }
 
         /**
@@ -519,6 +529,14 @@
          */
         clearParametricEntities() {
             this.entities = this.entities.filter(e => e.isCustom);
+        }
+
+        /**
+         * Clears only user-drawn/imported custom CAD entities
+         */
+        clearCustomEntities() {
+            this.entities = this.entities.filter(e => !e.isCustom);
+            this.customEntities = [];
         }
 
         /**
@@ -695,6 +713,53 @@
                 }
             }
 
+            // 4. Segment Intersections
+            if (enabledModes.includes('intersection')) {
+                const segs = [];
+                for (let i = 0; i < this.entities.length; i++) {
+                    const ent = this.entities[i];
+                    const layer = this.getLayer(ent.layer);
+                    if (!ent.visible || !layer.visible) continue;
+                    const b = ent.getBoundingBox();
+                    if (px < b.minX - snapRadius || px > b.maxX + snapRadius || py < b.minY - snapRadius || py > b.maxY + snapRadius) continue;
+
+                    if (ent.type === 'LINE') {
+                        segs.push({ x1: ent.x1, y1: ent.y1, x2: ent.x2, y2: ent.y2 });
+                    } else if (ent.type === 'RECT') {
+                        segs.push({ x1: ent.x, y1: ent.y, x2: ent.x + ent.w, y2: ent.y });
+                        segs.push({ x1: ent.x + ent.w, y1: ent.y, x2: ent.x + ent.w, y2: ent.y + ent.h });
+                        segs.push({ x1: ent.x + ent.w, y1: ent.y + ent.h, x2: ent.x, y2: ent.y + ent.h });
+                        segs.push({ x1: ent.x, y1: ent.y + ent.h, x2: ent.x, y2: ent.y });
+                    } else if (ent.type === 'LWPOLYLINE' && ent.vertices.length >= 2) {
+                        const n = ent.closed ? ent.vertices.length : ent.vertices.length - 1;
+                        for (let k = 0; k < n; k++) {
+                            const p1 = ent.vertices[k];
+                            const p2 = ent.vertices[(k + 1) % ent.vertices.length];
+                            segs.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y });
+                        }
+                    }
+                }
+                for (let i = 0; i < segs.length; i++) {
+                    const a = segs[i];
+                    for (let j = i + 1; j < segs.length; j++) {
+                        const b = segs[j];
+                        const denom = (a.x1 - a.x2) * (b.y1 - b.y2) - (a.y1 - a.y2) * (b.x1 - b.x2);
+                        if (Math.abs(denom) < 1e-6) continue;
+                        const t = ((a.x1 - b.x1) * (b.y1 - b.y2) - (a.y1 - b.y1) * (b.x1 - b.x2)) / denom;
+                        const u = -((a.x1 - a.x2) * (a.y1 - b.y1) - (a.y1 - a.y2) * (a.x1 - b.x1)) / denom;
+                        if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+                            const ix = a.x1 + t * (a.x2 - a.x1);
+                            const iy = a.y1 + t * (a.y2 - a.y1);
+                            const d = Math.hypot(px - ix, py - iy);
+                            if (d < minDist) {
+                                minDist = d;
+                                bestSnap = { x: ix, y: iy, type: 'intersection' };
+                            }
+                        }
+                    }
+                }
+            }
+
             return bestSnap;
         }
 
@@ -706,37 +771,43 @@
          */
 
         addProfileRect(x, y, w, h, t, opts = {}) {
+            if (w <= 0 || h <= 0) return;
             const frameColor = opts.frameColor || '#18202c';
             const strokeColor = opts.strokeColor || '#0f172a';
             const innerColor = opts.innerColor || '#475569';
+            const inset = Math.max(0, Math.min(t, w / 2, h / 2));
 
-            // 1. Frame solid body
+            // 1. Hollow frame perimeter body (cutout keeps glass background pure)
             this.addEntity(new RectEntity({
                 x, y, w, h,
+                innerInset: inset,
                 layer: 'A-FRAM',
                 fillColor: frameColor,
                 color: strokeColor,
-                strokeWidth: 2.0,
+                strokeWidth: 1.6,
                 meta: { component: 'outer_frame' }
             }));
 
             // 2. Corner welded 45-degree miter lines
-            this.addEntity(new LineEntity({ x1: x, y1: y, x2: x + t, y2: y + t, layer: 'A-FRAM', color: innerColor, strokeWidth: 1.2 }));
-            this.addEntity(new LineEntity({ x1: x + w, y1: y, x2: x + w - t, y2: y + t, layer: 'A-FRAM', color: innerColor, strokeWidth: 1.2 }));
-            this.addEntity(new LineEntity({ x1: x + w, y1: y + h, x2: x + w - t, y2: y + h - t, layer: 'A-FRAM', color: innerColor, strokeWidth: 1.2 }));
-            this.addEntity(new LineEntity({ x1: x, y1: y + h, x2: x + t, y2: y + h - t, layer: 'A-FRAM', color: innerColor, strokeWidth: 1.2 }));
+            this.addEntity(new LineEntity({ x1: x, y1: y, x2: x + inset, y2: y + inset, layer: 'A-FRAM', color: innerColor, strokeWidth: 0.9 }));
+            this.addEntity(new LineEntity({ x1: x + w, y1: y, x2: x + w - inset, y2: y + inset, layer: 'A-FRAM', color: innerColor, strokeWidth: 0.9 }));
+            this.addEntity(new LineEntity({ x1: x + w, y1: y + h, x2: x + w - inset, y2: y + h - inset, layer: 'A-FRAM', color: innerColor, strokeWidth: 0.9 }));
+            this.addEntity(new LineEntity({ x1: x, y1: y + h, x2: x + inset, y2: y + h - inset, layer: 'A-FRAM', color: innerColor, strokeWidth: 0.9 }));
 
             // 3. Inner rebate perimeter
-            this.addEntity(new RectEntity({
-                x: x + t, y: y + t, w: w - 2 * t, h: h - 2 * t,
-                layer: 'A-FRAM',
-                color: innerColor,
-                strokeWidth: 1.2,
-                fillColor: null
-            }));
+            if (w > 2 * inset && h > 2 * inset) {
+                this.addEntity(new RectEntity({
+                    x: x + inset, y: y + inset, w: w - 2 * inset, h: h - 2 * inset,
+                    layer: 'A-FRAM',
+                    color: innerColor,
+                    strokeWidth: 0.9,
+                    fillColor: null
+                }));
+            }
         }
 
         addMullion(x, y, w, h, isVertical, t, opts = {}) {
+            if (w <= 0 || h <= 0) return;
             const fillColor = opts.fillColor || '#18202c';
             const strokeColor = opts.strokeColor || '#0f172a';
             const innerColor = opts.innerColor || '#475569';
@@ -747,54 +818,60 @@
                 layer: 'A-MULL',
                 fillColor: fillColor,
                 color: strokeColor,
-                strokeWidth: 1.8,
+                strokeWidth: 1.4,
                 meta: { component: isVertical ? 'mullion' : 'transom' }
             }));
 
             // Extrusion center V-groove line
             if (isVertical) {
                 const cx = x + w / 2;
-                this.addEntity(new LineEntity({ x1: cx, y1: y, x2: cx, y2: y + h, layer: 'A-MULL', color: innerColor, strokeWidth: 1.0 }));
+                this.addEntity(new LineEntity({ x1: cx, y1: y, x2: cx, y2: y + h, layer: 'A-MULL', color: innerColor, strokeWidth: 0.8 }));
             } else {
                 const cy = y + h / 2;
-                this.addEntity(new LineEntity({ x1: x, y1: cy, x2: x + w, y2: cy, layer: 'A-MULL', color: innerColor, strokeWidth: 1.0 }));
+                this.addEntity(new LineEntity({ x1: x, y1: cy, x2: x + w, y2: cy, layer: 'A-MULL', color: innerColor, strokeWidth: 0.8 }));
             }
         }
 
         addSash(x, y, w, h, t, opts = {}) {
+            if (w <= 0 || h <= 0) return;
             const sashColor = opts.sashColor || '#243042';
             const strokeColor = opts.strokeColor || '#0f172a';
             const innerColor = opts.innerColor || '#475569';
+            const inset = Math.max(0, Math.min(t, w / 2, h / 2));
 
-            // Sash frame
+            // Hollow sash frame
             this.addEntity(new RectEntity({
                 x, y, w, h,
+                innerInset: inset,
                 layer: 'A-SASH',
                 fillColor: sashColor,
                 color: strokeColor,
-                strokeWidth: 1.6,
+                strokeWidth: 1.3,
                 meta: { component: 'sash_frame' }
             }));
 
             // Corner miters
-            this.addEntity(new LineEntity({ x1: x, y1: y, x2: x + t, y2: y + t, layer: 'A-SASH', color: innerColor, strokeWidth: 1.0 }));
-            this.addEntity(new LineEntity({ x1: x + w, y1: y, x2: x + w - t, y2: y + t, layer: 'A-SASH', color: innerColor, strokeWidth: 1.0 }));
-            this.addEntity(new LineEntity({ x1: x + w, y1: y + h, x2: x + w - t, y2: y + h - t, layer: 'A-SASH', color: innerColor, strokeWidth: 1.0 }));
-            this.addEntity(new LineEntity({ x1: x, y1: y + h, x2: x + t, y2: y + h - t, layer: 'A-SASH', color: innerColor, strokeWidth: 1.0 }));
+            this.addEntity(new LineEntity({ x1: x, y1: y, x2: x + inset, y2: y + inset, layer: 'A-SASH', color: innerColor, strokeWidth: 0.8 }));
+            this.addEntity(new LineEntity({ x1: x + w, y1: y, x2: x + w - inset, y2: y + inset, layer: 'A-SASH', color: innerColor, strokeWidth: 0.8 }));
+            this.addEntity(new LineEntity({ x1: x + w, y1: y + h, x2: x + w - inset, y2: y + h - inset, layer: 'A-SASH', color: innerColor, strokeWidth: 0.8 }));
+            this.addEntity(new LineEntity({ x1: x, y1: y + h, x2: x + inset, y2: y + h - inset, layer: 'A-SASH', color: innerColor, strokeWidth: 0.8 }));
 
             // Inner glass rebate
-            this.addEntity(new RectEntity({
-                x: x + t, y: y + t, w: w - 2 * t, h: h - 2 * t,
-                layer: 'A-SASH',
-                color: innerColor,
-                strokeWidth: 1.0,
-                fillColor: null
-            }));
+            if (w > 2 * inset && h > 2 * inset) {
+                this.addEntity(new RectEntity({
+                    x: x + inset, y: y + inset, w: w - 2 * inset, h: h - 2 * inset,
+                    layer: 'A-SASH',
+                    color: innerColor,
+                    strokeWidth: 0.8,
+                    fillColor: null
+                }));
+            }
         }
 
         addGlass(x, y, w, h, opts = {}) {
+            if (w <= 0 || h <= 0) return;
             const glassFill = opts.glassFill || 'rgba(186, 230, 253, 0.45)';
-            const strokeColor = opts.strokeColor || 'rgba(56, 189, 248, 0.6)';
+            const strokeColor = opts.strokeColor || '#38bdf8';
 
             // Glass pane
             this.addEntity(new RectEntity({
@@ -802,46 +879,56 @@
                 layer: 'A-GLAZ',
                 fillColor: glassFill,
                 color: strokeColor,
-                strokeWidth: 1.0,
+                strokeWidth: 0.8,
                 meta: { component: 'glass_pane', bayIndex: opts.bayIndex }
             }));
 
             // Glass glare reflection lines
-            if (w > 40 && h > 40) {
-                const glareColor = 'rgba(255, 255, 255, 0.55)';
-                this.addEntity(new LineEntity({ x1: x + 15, y1: y + 15, x2: x + Math.min(w - 15, 65), y2: y + Math.min(h - 15, 65), layer: 'A-GLAZ', color: glareColor, strokeWidth: 1.2 }));
-                this.addEntity(new LineEntity({ x1: x + 25, y1: y + 15, x2: x + Math.min(w - 15, 80), y2: y + Math.min(h - 15, 70), layer: 'A-GLAZ', color: glareColor, strokeWidth: 0.8 }));
+            if (opts.showGlare !== false && w > 35 && h > 35) {
+                const glareColor = opts.glareColor || 'rgba(255, 255, 255, 0.65)';
+                const o1 = Math.min(w, h) * 0.45;
+                const o2 = o1 + 14;
+                if (o1 < w && o1 < h) {
+                    this.addEntity(new LineEntity({ x1: x + o1, y1: y, x2: x, y2: y + o1, layer: 'A-GLAZ', color: glareColor, strokeWidth: 1.6 }));
+                }
+                if (o2 < w && o2 < h) {
+                    this.addEntity(new LineEntity({ x1: x + o2, y1: y, x2: x, y2: y + o2, layer: 'A-GLAZ', color: glareColor, strokeWidth: 1.2 }));
+                }
             }
 
-            // Glass engineering numbering badge (GL-1, GL-2)
+            // Glass engineering numbering badge (1, 2)
             if (opts.glassNum) {
+                const badgeY = y + (opts.tagLabel ? h * 0.36 : h * 0.5);
+                const r = Math.max(12, Math.min(20, Math.round(Math.min(w, h) * 0.08)));
                 this.addEntity(new CircleEntity({
-                    cx: x + w / 2, cy: y + h / 2 - (opts.tagLabel ? 12 : 0),
-                    r: 11,
+                    cx: x + w / 2, cy: badgeY,
+                    r: r,
                     layer: 'A-ANNO-TEXT',
-                    fillColor: 'rgba(30, 41, 59, 0.85)',
-                    color: '#38bdf8',
-                    strokeWidth: 1.2
+                    fillColor: opts.tagBg || 'rgba(255, 255, 255, 0.92)',
+                    color: opts.tagBorder || '#64748b',
+                    strokeWidth: 1.5
                 }));
                 this.addEntity(new TextEntity({
-                    x: x + w / 2, y: y + h / 2 - (opts.tagLabel ? 12 : 0),
+                    x: x + w / 2, y: badgeY,
                     text: String(opts.glassNum),
-                    height: 10,
+                    height: Math.round(r * 1.1),
                     layer: 'A-ANNO-TEXT',
-                    color: '#ffffff',
+                    color: opts.tagText || '#0f172a',
                     align: 'center',
-                    baseline: 'middle'
+                    baseline: 'middle',
+                    fontWeight: 'bold'
                 }));
             }
 
             // Glass architectural tag label (FIX, SASH, VENT, DOOR)
-            if (opts.tagLabel) {
+            if (opts.tagLabel && w >= 40) {
+                const tagY = y + (opts.glassNum ? h * 0.65 : h * 0.5);
                 this.addEntity(new TextEntity({
-                    x: x + w / 2, y: y + h / 2 + 12,
+                    x: x + w / 2, y: tagY,
                     text: opts.tagLabel,
-                    height: 11,
+                    height: Math.max(9, Math.min(16, Math.round(w * 0.12))),
                     layer: 'A-ANNO-TEXT',
-                    color: opts.tagColor || '#0284c7',
+                    color: opts.tagText || '#0f172a',
                     align: 'center',
                     baseline: 'middle',
                     fontWeight: 'bold'
@@ -850,58 +937,52 @@
         }
 
         addSwingTriangle(x, y, w, h, direction = 'left', opts = {}) {
-            const swingColor = opts.color || '#ec4899';
-            let p1, p2, pApex;
+            if (w <= 0 || h <= 0) return;
+            const swingColor = opts.color || '#0284c7';
+            const addTri = (p1, p2, pApex) => {
+                this.addEntity(new LineEntity({ x1: p1.x, y1: p1.y, x2: pApex.x, y2: pApex.y, layer: 'A-ANNO-SYMB', color: swingColor, strokeWidth: 1.1, lineType: 'DASHED' }));
+                this.addEntity(new LineEntity({ x1: p2.x, y1: p2.y, x2: pApex.x, y2: pApex.y, layer: 'A-ANNO-SYMB', color: swingColor, strokeWidth: 1.1, lineType: 'DASHED' }));
+            };
 
             if (direction === 'left') {
-                p1 = { x: x, y: y };
-                p2 = { x: x, y: y + h };
-                pApex = { x: x + w, y: y + h / 2 };
+                addTri({ x, y }, { x, y: y + h }, { x: x + w, y: y + h / 2 });
             } else if (direction === 'right') {
-                p1 = { x: x + w, y: y };
-                p2 = { x: x + w, y: y + h };
-                pApex = { x: x, y: y + h / 2 };
-            } else if (direction === 'top_hung') {
-                p1 = { x: x, y: y };
-                p2 = { x: x + w, y: y };
-                pApex = { x: x + w / 2, y: y + h };
-            } else if (direction === 'bottom_hung') {
-                p1 = { x: x, y: y + h };
-                p2 = { x: x + w, y: y + h };
-                pApex = { x: x + w / 2, y: y };
-            } else {
-                return;
+                addTri({ x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h / 2 });
+            } else if (direction === 'top_hung' || direction === 'top') {
+                addTri({ x, y }, { x: x + w, y }, { x: x + w / 2, y: y + h });
+            } else if (direction === 'bottom_hung' || direction === 'bottom') {
+                addTri({ x, y: y + h }, { x: x + w, y: y + h }, { x: x + w / 2, y });
+            } else if (direction === 'tilt') {
+                addTri({ x, y }, { x, y: y + h }, { x: x + w, y: y + h / 2 });
+                addTri({ x, y: y + h }, { x: x + w, y: y + h }, { x: x + w / 2, y });
             }
-
-            this.addEntity(new LineEntity({ x1: p1.x, y1: p1.y, x2: pApex.x, y2: pApex.y, layer: 'A-ANNO-SYMB', color: swingColor, strokeWidth: 1.4, lineType: 'DASHED' }));
-            this.addEntity(new LineEntity({ x1: p2.x, y1: p2.y, x2: pApex.x, y2: pApex.y, layer: 'A-ANNO-SYMB', color: swingColor, strokeWidth: 1.4, lineType: 'DASHED' }));
         }
 
         addHandle(x, y, orientation = 'right', opts = {}) {
-            const color = opts.color || '#f59e0b';
-            const escW = 6, escH = 24;
+            const color = opts.color || '#1e293b';
+            const stroke = opts.strokeColor || '#64748b';
+            const escW = 5, escH = 18;
             // Escutcheon plate
             this.addEntity(new RectEntity({
                 x: x - escW / 2, y: y - escH / 2, w: escW, h: escH,
                 layer: 'A-HRDW',
-                fillColor: '#ffffff',
-                color: '#475569',
-                strokeWidth: 1.0
+                fillColor: color,
+                color: stroke,
+                strokeWidth: 0.9
             }));
             // Handle lever
-            const leverL = 16 * (orientation === 'left' ? -1 : 1);
-            this.addEntity(new LineEntity({
-                x1: x, y1: y, x2: x + leverL, y2: y,
-                layer: 'A-HRDW',
-                color: color,
-                strokeWidth: 3.5
-            }));
+            if (orientation === 'down') {
+                this.addEntity(new LineEntity({ x1: x, y1: y, x2: x, y2: y + 14, layer: 'A-HRDW', color, strokeWidth: 3.2 }));
+            } else {
+                const leverL = 14 * (orientation === 'left' ? -1 : 1);
+                this.addEntity(new LineEntity({ x1: x, y1: y, x2: x + leverL, y2: y, layer: 'A-HRDW', color, strokeWidth: 3.2 }));
+            }
             // Pivot cap
             this.addEntity(new CircleEntity({
-                cx: x, cy: y, r: 2.5,
+                cx: x, cy: y, r: 1.8,
                 layer: 'A-HRDW',
-                fillColor: '#475569',
-                color: '#0f172a',
+                fillColor: '#94a3b8',
+                color: stroke,
                 strokeWidth: 0.8
             }));
         }
@@ -1029,7 +1110,36 @@
                     } else if (ent.type === 'RECT') {
                         const fill = ent.fillColor ? ` fill="${ent.fillColor}"` : ' fill="none"';
                         const strokeAttr = ent.color ? ` stroke="${ent.color}" stroke-width="${sw}"` : (ent.fillColor ? '' : ` stroke="${stroke}" stroke-width="${sw}"`);
-                        svg += `    <rect x="${ent.x.toFixed(1)}" y="${ent.y.toFixed(1)}" width="${ent.w.toFixed(1)}" height="${ent.h.toFixed(1)}"${fill}${strokeAttr}/>\n`;
+                        if (ent.fillColor && ent.innerInset > 0 && ent.w > 2 * ent.innerInset && ent.h > 2 * ent.innerInset) {
+                            const ix = ent.x + ent.innerInset;
+                            const iy = ent.y + ent.innerInset;
+                            const iw = ent.w - 2 * ent.innerInset;
+                            const ih = ent.h - 2 * ent.innerInset;
+                            const d = `M ${ent.x.toFixed(1)} ${ent.y.toFixed(1)} h ${ent.w.toFixed(1)} v ${ent.h.toFixed(1)} h ${(-ent.w).toFixed(1)} Z M ${ix.toFixed(1)} ${iy.toFixed(1)} h ${iw.toFixed(1)} v ${ih.toFixed(1)} h ${(-iw).toFixed(1)} Z`;
+                            svg += `    <path d="${d}" fill="${ent.fillColor}" fill-rule="evenodd"${strokeAttr}/>\n`;
+                        } else {
+                            svg += `    <rect x="${ent.x.toFixed(1)}" y="${ent.y.toFixed(1)}" width="${ent.w.toFixed(1)}" height="${ent.h.toFixed(1)}"${fill}${strokeAttr}/>\n`;
+                        }
+                    } else if (ent.type === 'HATCH') {
+                        const b = ent.getBoundingBox();
+                        if (b.width > 0 && b.height > 0) {
+                            const clipId = `clip_${ent.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+                            const pts = ent.boundary.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+                            svg += `    <clipPath id="${clipId}"><polygon points="${pts}"/></clipPath>\n`;
+                            if (ent.fillColor) {
+                                svg += `    <polygon points="${pts}" fill="${ent.fillColor}" stroke="none"/>\n`;
+                            }
+                            svg += `    <g clip-path="url(#${clipId})">\n`;
+                            const step = ent.spacing || 8;
+                            const hCol = ent.hatchColor || stroke;
+                            for (let d = -b.height; d < b.width + b.height; d += step) {
+                                svg += `      <line x1="${(b.minX + d).toFixed(1)}" y1="${b.minY.toFixed(1)}" x2="${(b.minX + d + b.height).toFixed(1)}" y2="${b.maxY.toFixed(1)}" stroke="${hCol}" stroke-width="0.6"/>\n`;
+                                if (ent.pattern === 'flymesh') {
+                                    svg += `      <line x1="${(b.minX + d).toFixed(1)}" y1="${b.maxY.toFixed(1)}" x2="${(b.minX + d + b.height).toFixed(1)}" y2="${b.minY.toFixed(1)}" stroke="${hCol}" stroke-width="0.6"/>\n`;
+                                }
+                            }
+                            svg += `    </g>\n`;
+                        }
                     } else if (ent.type === 'LWPOLYLINE') {
                         const fill = ent.fillColor ? ` fill="${ent.fillColor}"` : ' fill="none"';
                         const strokeAttr = ` stroke="${stroke}" stroke-width="${sw}"`;
@@ -1067,36 +1177,43 @@
         _renderDimensionSVG(dim, stroke) {
             let out = '';
             const tick = dim.tickSize || 6;
+            const fs = dim.isSub ? 11 : 13;
             if (dim.isVertical) {
                 const x = dim.dimPos;
                 const y1 = Math.min(dim.y1, dim.y2);
                 const y2 = Math.max(dim.y1, dim.y2);
                 const midY = (y1 + y2) / 2;
+                const onRight = x > dim.x1;
+                const extEnd = onRight ? x + 4 : x - 4;
+                const txtX = onRight ? x + 14 : x - 14;
                 // Extension lines
-                out += `    <line x1="${dim.x1}" y1="${dim.y1}" x2="${x - 4}" y2="${dim.y1}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2,2"/>\n`;
-                out += `    <line x1="${dim.x2}" y1="${dim.y2}" x2="${x - 4}" y2="${dim.y2}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2,2"/>\n`;
+                out += `    <line x1="${dim.x1.toFixed(1)}" y1="${dim.y1.toFixed(1)}" x2="${extEnd.toFixed(1)}" y2="${dim.y1.toFixed(1)}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2,2"/>\n`;
+                out += `    <line x1="${dim.x2.toFixed(1)}" y1="${dim.y2.toFixed(1)}" x2="${extEnd.toFixed(1)}" y2="${dim.y2.toFixed(1)}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2,2"/>\n`;
                 // Main dimension line
-                out += `    <line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${stroke}" stroke-width="1.2"/>\n`;
+                out += `    <line x1="${x.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="1.2"/>\n`;
                 // 45-degree architectural ticks
-                out += `    <line x1="${x - tick}" y1="${y1 + tick}" x2="${x + tick}" y2="${y1 - tick}" stroke="${stroke}" stroke-width="1.6"/>\n`;
-                out += `    <line x1="${x - tick}" y1="${y2 + tick}" x2="${x + tick}" y2="${y2 - tick}" stroke="${stroke}" stroke-width="1.6"/>\n`;
+                out += `    <line x1="${(x - tick).toFixed(1)}" y1="${(y1 + tick).toFixed(1)}" x2="${(x + tick).toFixed(1)}" y2="${(y1 - tick).toFixed(1)}" stroke="${stroke}" stroke-width="1.6"/>\n`;
+                out += `    <line x1="${(x - tick).toFixed(1)}" y1="${(y2 + tick).toFixed(1)}" x2="${(x + tick).toFixed(1)}" y2="${(y2 - tick).toFixed(1)}" stroke="${stroke}" stroke-width="1.6"/>\n`;
                 // Text rotated 90 degrees
-                out += `    <text x="${x - 14}" y="${midY}" class="dim-text" fill="${stroke}" transform="rotate(-90 ${x - 14} ${midY})">${escapeXml(dim.text)}</text>\n`;
+                out += `    <text x="${txtX.toFixed(1)}" y="${midY.toFixed(1)}" class="dim-text" style="font-size:${fs}px" fill="${stroke}" transform="rotate(-90 ${txtX.toFixed(1)} ${midY.toFixed(1)})">${escapeXml(dim.text)}</text>\n`;
             } else {
                 const y = dim.dimPos;
                 const x1 = Math.min(dim.x1, dim.x2);
                 const x2 = Math.max(dim.x1, dim.x2);
                 const midX = (x1 + x2) / 2;
+                const above = y < dim.y1;
+                const extEnd = above ? y - 4 : y + 4;
+                const txtY = above ? y - 14 : y + 14;
                 // Extension lines
-                out += `    <line x1="${dim.x1}" y1="${dim.y1}" x2="${dim.x1}" y2="${y + 4}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2,2"/>\n`;
-                out += `    <line x1="${dim.x2}" y1="${dim.y2}" x2="${dim.x2}" y2="${y + 4}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2,2"/>\n`;
+                out += `    <line x1="${dim.x1.toFixed(1)}" y1="${dim.y1.toFixed(1)}" x2="${dim.x1.toFixed(1)}" y2="${extEnd.toFixed(1)}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2,2"/>\n`;
+                out += `    <line x1="${dim.x2.toFixed(1)}" y1="${dim.y2.toFixed(1)}" x2="${dim.x2.toFixed(1)}" y2="${extEnd.toFixed(1)}" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="2,2"/>\n`;
                 // Main dimension line
-                out += `    <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${stroke}" stroke-width="1.2"/>\n`;
+                out += `    <line x1="${x1.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${stroke}" stroke-width="1.2"/>\n`;
                 // 45-degree architectural ticks
-                out += `    <line x1="${x1 - tick}" y1="${y + tick}" x2="${x1 + tick}" y2="${y - tick}" stroke="${stroke}" stroke-width="1.6"/>\n`;
-                out += `    <line x1="${x2 - tick}" y1="${y + tick}" x2="${x2 + tick}" y2="${y - tick}" stroke="${stroke}" stroke-width="1.6"/>\n`;
-                // Text centered above dim line
-                out += `    <text x="${midX}" y="${y + 16}" class="dim-text" fill="${stroke}">${escapeXml(dim.text)}</text>\n`;
+                out += `    <line x1="${(x1 - tick).toFixed(1)}" y1="${(y + tick).toFixed(1)}" x2="${(x1 + tick).toFixed(1)}" y2="${(y - tick).toFixed(1)}" stroke="${stroke}" stroke-width="1.6"/>\n`;
+                out += `    <line x1="${(x2 - tick).toFixed(1)}" y1="${(y + tick).toFixed(1)}" x2="${(x2 + tick).toFixed(1)}" y2="${(y - tick).toFixed(1)}" stroke="${stroke}" stroke-width="1.6"/>\n`;
+                // Text centered
+                out += `    <text x="${midX.toFixed(1)}" y="${txtY.toFixed(1)}" class="dim-text" style="font-size:${fs}px" fill="${stroke}">${escapeXml(dim.text)}</text>\n`;
             }
             return out;
         }
@@ -1107,6 +1224,13 @@
          * ==========================================
          */
         toDXF(options = {}) {
+            const scale = (options.scale || this.exportScale || 1) > 0 ? (options.scale || this.exportScale || 1) : 1;
+            const ox = options.originX !== undefined ? options.originX : (this.exportOrigin ? this.exportOrigin.x : 0);
+            const oy = options.originY !== undefined ? options.originY : (this.exportOrigin ? this.exportOrigin.y : 0);
+            const toMmX = (x) => (x - ox) / scale;
+            const toMmY = (y) => -((y - oy) / scale); // DXF Y points upward in 1:1 mm
+            const toMmLen = (v) => v / scale;
+
             const bbox = this.getBoundingBox(true);
             const lines = [];
 
@@ -1125,12 +1249,12 @@
             pair(9, '$MEASUREMENT');
             pair(70, 1); // Metric
             pair(9, '$EXTMIN');
-            pair(10, bbox.minX.toFixed(2));
-            pair(20, -bbox.maxY.toFixed(2));
+            pair(10, toMmX(bbox.minX).toFixed(2));
+            pair(20, toMmY(bbox.maxY).toFixed(2));
             pair(30, 0.0);
             pair(9, '$EXTMAX');
-            pair(10, bbox.maxX.toFixed(2));
-            pair(20, -bbox.minY.toFixed(2));
+            pair(10, toMmX(bbox.maxX).toFixed(2));
+            pair(20, toMmY(bbox.minY).toFixed(2));
             pair(30, 0.0);
             pair(0, 'ENDSEC');
 
@@ -1160,92 +1284,124 @@
 
             this.entities.forEach(ent => {
                 if (!ent.visible) return;
+                if (!options.includeTitleBlock && ent.meta && ent.meta.isTitleBlock) return;
                 const layer = ent.layer || 'A-FRAM';
 
                 if (ent.type === 'LINE') {
                     pair(0, 'LINE');
                     pair(8, layer);
-                    pair(10, ent.x1.toFixed(3));
-                    pair(20, (-ent.y1).toFixed(3)); // DXF Y is inverted compared to canvas
+                    pair(10, toMmX(ent.x1).toFixed(3));
+                    pair(20, toMmY(ent.y1).toFixed(3));
                     pair(30, 0.0);
-                    pair(11, ent.x2.toFixed(3));
-                    pair(21, (-ent.y2).toFixed(3));
+                    pair(11, toMmX(ent.x2).toFixed(3));
+                    pair(21, toMmY(ent.y2).toFixed(3));
                     pair(31, 0.0);
                 } else if (ent.type === 'RECT') {
                     pair(0, 'LWPOLYLINE');
                     pair(8, layer);
                     pair(90, 4);
                     pair(70, 1); // Closed
-                    pair(10, ent.x.toFixed(3)); pair(20, (-ent.y).toFixed(3));
-                    pair(10, (ent.x + ent.w).toFixed(3)); pair(20, (-ent.y).toFixed(3));
-                    pair(10, (ent.x + ent.w).toFixed(3)); pair(20, (-(ent.y + ent.h)).toFixed(3));
-                    pair(10, ent.x.toFixed(3)); pair(20, (-(ent.y + ent.h)).toFixed(3));
+                    pair(10, toMmX(ent.x).toFixed(3)); pair(20, toMmY(ent.y).toFixed(3));
+                    pair(10, toMmX(ent.x + ent.w).toFixed(3)); pair(20, toMmY(ent.y).toFixed(3));
+                    pair(10, toMmX(ent.x + ent.w).toFixed(3)); pair(20, toMmY(ent.y + ent.h).toFixed(3));
+                    pair(10, toMmX(ent.x).toFixed(3)); pair(20, toMmY(ent.y + ent.h).toFixed(3));
                 } else if (ent.type === 'LWPOLYLINE') {
                     pair(0, 'LWPOLYLINE');
                     pair(8, layer);
                     pair(90, ent.vertices.length);
                     pair(70, ent.closed ? 1 : 0);
                     ent.vertices.forEach(v => {
-                        pair(10, v.x.toFixed(3));
-                        pair(20, (-v.y).toFixed(3));
+                        pair(10, toMmX(v.x).toFixed(3));
+                        pair(20, toMmY(v.y).toFixed(3));
                     });
+                } else if (ent.type === 'HATCH') {
+                    const b = ent.getBoundingBox();
+                    if (ent.boundary.length >= 3) {
+                        pair(0, 'LWPOLYLINE');
+                        pair(8, layer);
+                        pair(90, ent.boundary.length);
+                        pair(70, 1);
+                        ent.boundary.forEach(p => {
+                            pair(10, toMmX(p.x).toFixed(3));
+                            pair(20, toMmY(p.y).toFixed(3));
+                        });
+                        const step = Math.max(4, ent.spacing || 10);
+                        for (let d = -b.height; d < b.width + b.height; d += step) {
+                            const x1 = Math.max(b.minX, b.minX + d);
+                            const y1 = b.minY + (x1 - (b.minX + d));
+                            const x2 = Math.min(b.maxX, b.minX + d + b.height);
+                            const y2 = b.minY + (x2 - (b.minX + d));
+                            if (x2 > x1 && y2 > y1) {
+                                pair(0, 'LINE'); pair(8, layer);
+                                pair(10, toMmX(x1).toFixed(3)); pair(20, toMmY(y1).toFixed(3)); pair(30, 0.0);
+                                pair(11, toMmX(x2).toFixed(3)); pair(21, toMmY(y2).toFixed(3)); pair(31, 0.0);
+                            }
+                        }
+                    }
                 } else if (ent.type === 'CIRCLE') {
                     pair(0, 'CIRCLE');
                     pair(8, layer);
-                    pair(10, ent.cx.toFixed(3));
-                    pair(20, (-ent.cy).toFixed(3));
+                    pair(10, toMmX(ent.cx).toFixed(3));
+                    pair(20, toMmY(ent.cy).toFixed(3));
                     pair(30, 0.0);
-                    pair(40, ent.r.toFixed(3));
+                    pair(40, toMmLen(ent.r).toFixed(3));
                 } else if (ent.type === 'ARC') {
+                    const aStart = ((360 - (ent.endAngle * 180 / Math.PI)) % 360 + 360) % 360;
+                    const aEnd = ((360 - (ent.startAngle * 180 / Math.PI)) % 360 + 360) % 360;
                     pair(0, 'ARC');
                     pair(8, layer);
-                    pair(10, ent.cx.toFixed(3));
-                    pair(20, (-ent.cy).toFixed(3));
+                    pair(10, toMmX(ent.cx).toFixed(3));
+                    pair(20, toMmY(ent.cy).toFixed(3));
                     pair(30, 0.0);
-                    pair(40, ent.r.toFixed(3));
-                    pair(50, (360 - (ent.endAngle * 180 / Math.PI)).toFixed(2));
-                    pair(51, (360 - (ent.startAngle * 180 / Math.PI)).toFixed(2));
+                    pair(40, toMmLen(ent.r).toFixed(3));
+                    pair(50, aStart.toFixed(2));
+                    pair(51, aEnd.toFixed(2));
                 } else if (ent.type === 'TEXT') {
                     pair(0, 'TEXT');
                     pair(8, layer);
-                    pair(10, ent.x.toFixed(3));
-                    pair(20, (-ent.y).toFixed(3));
+                    pair(10, toMmX(ent.x).toFixed(3));
+                    pair(20, toMmY(ent.y).toFixed(3));
                     pair(30, 0.0);
-                    pair(40, (ent.height || 14).toFixed(2));
+                    pair(40, Math.max(8, toMmLen(ent.height || 14)).toFixed(2));
                     pair(1, ent.text);
-                    if (ent.rotation) pair(50, ent.rotation.toFixed(2));
+                    if (ent.rotation) pair(50, (-ent.rotation).toFixed(2));
                 } else if (ent.type === 'DIMENSION') {
                     const dim = ent;
                     // Export dimension extension lines & text as DXF primitives for 100% universal reader compatibility
-                    const tick = dim.tickSize || 6;
+                    const tick = toMmLen(dim.tickSize || 6);
+                    const textH = Math.max(12, toMmLen(dim.fontSize || 13));
                     if (dim.isVertical) {
-                        const x = dim.dimPos;
-                        const y1 = Math.min(dim.y1, dim.y2);
-                        const y2 = Math.max(dim.y1, dim.y2);
+                        const xMm = toMmX(dim.dimPos);
+                        const y1Mm = toMmY(Math.max(dim.y1, dim.y2)); // bottom in DXF
+                        const y2Mm = toMmY(Math.min(dim.y1, dim.y2)); // top in DXF
+                        const onRight = dim.dimPos > dim.x1;
+                        const txtOff = onRight ? Math.max(20, textH * 1.1) : -Math.max(20, textH * 1.1);
                         // Ext lines
-                        pair(0, 'LINE'); pair(8, layer); pair(10, dim.x1.toFixed(3)); pair(20, (-dim.y1).toFixed(3)); pair(30, 0); pair(11, x.toFixed(3)); pair(21, (-dim.y1).toFixed(3)); pair(31, 0);
-                        pair(0, 'LINE'); pair(8, layer); pair(10, dim.x2.toFixed(3)); pair(20, (-dim.y2).toFixed(3)); pair(30, 0); pair(11, x.toFixed(3)); pair(21, (-dim.y2).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, toMmX(dim.x1).toFixed(3)); pair(20, toMmY(dim.y1).toFixed(3)); pair(30, 0); pair(11, xMm.toFixed(3)); pair(21, toMmY(dim.y1).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, toMmX(dim.x2).toFixed(3)); pair(20, toMmY(dim.y2).toFixed(3)); pair(30, 0); pair(11, xMm.toFixed(3)); pair(21, toMmY(dim.y2).toFixed(3)); pair(31, 0);
                         // Main dim line
-                        pair(0, 'LINE'); pair(8, layer); pair(10, x.toFixed(3)); pair(20, (-y1).toFixed(3)); pair(30, 0); pair(11, x.toFixed(3)); pair(21, (-y2).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, xMm.toFixed(3)); pair(20, y1Mm.toFixed(3)); pair(30, 0); pair(11, xMm.toFixed(3)); pair(21, y2Mm.toFixed(3)); pair(31, 0);
                         // Ticks
-                        pair(0, 'LINE'); pair(8, layer); pair(10, (x - tick).toFixed(3)); pair(20, (-y1 - tick).toFixed(3)); pair(30, 0); pair(11, (x + tick).toFixed(3)); pair(21, (-y1 + tick).toFixed(3)); pair(31, 0);
-                        pair(0, 'LINE'); pair(8, layer); pair(10, (x - tick).toFixed(3)); pair(20, (-y2 - tick).toFixed(3)); pair(30, 0); pair(11, (x + tick).toFixed(3)); pair(21, (-y2 + tick).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, (xMm - tick).toFixed(3)); pair(20, (y1Mm - tick).toFixed(3)); pair(30, 0); pair(11, (xMm + tick).toFixed(3)); pair(21, (y1Mm + tick).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, (xMm - tick).toFixed(3)); pair(20, (y2Mm - tick).toFixed(3)); pair(30, 0); pair(11, (xMm + tick).toFixed(3)); pair(21, (y2Mm + tick).toFixed(3)); pair(31, 0);
                         // Text
-                        pair(0, 'TEXT'); pair(8, layer); pair(10, (x - 14).toFixed(3)); pair(20, (-(y1 + y2) / 2).toFixed(3)); pair(30, 0); pair(40, (dim.fontSize || 13).toFixed(2)); pair(1, dim.text); pair(50, 90.0);
+                        pair(0, 'TEXT'); pair(8, layer); pair(10, (xMm + txtOff).toFixed(3)); pair(20, ((y1Mm + y2Mm) / 2).toFixed(3)); pair(30, 0); pair(40, textH.toFixed(2)); pair(1, dim.text); pair(50, 90.0);
                     } else {
-                        const y = dim.dimPos;
-                        const x1 = Math.min(dim.x1, dim.x2);
-                        const x2 = Math.max(dim.x1, dim.x2);
+                        const yMm = toMmY(dim.dimPos);
+                        const x1Mm = toMmX(Math.min(dim.x1, dim.x2));
+                        const x2Mm = toMmX(Math.max(dim.x1, dim.x2));
+                        const above = dim.dimPos < dim.y1;
+                        const txtOff = above ? Math.max(20, textH * 1.1) : -Math.max(20, textH * 1.1);
                         // Ext lines
-                        pair(0, 'LINE'); pair(8, layer); pair(10, dim.x1.toFixed(3)); pair(20, (-dim.y1).toFixed(3)); pair(30, 0); pair(11, dim.x1.toFixed(3)); pair(21, (-y).toFixed(3)); pair(31, 0);
-                        pair(0, 'LINE'); pair(8, layer); pair(10, dim.x2.toFixed(3)); pair(20, (-dim.y2).toFixed(3)); pair(30, 0); pair(11, dim.x2.toFixed(3)); pair(21, (-y).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, toMmX(dim.x1).toFixed(3)); pair(20, toMmY(dim.y1).toFixed(3)); pair(30, 0); pair(11, toMmX(dim.x1).toFixed(3)); pair(21, yMm.toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, toMmX(dim.x2).toFixed(3)); pair(20, toMmY(dim.y2).toFixed(3)); pair(30, 0); pair(11, toMmX(dim.x2).toFixed(3)); pair(21, yMm.toFixed(3)); pair(31, 0);
                         // Main dim line
-                        pair(0, 'LINE'); pair(8, layer); pair(10, x1.toFixed(3)); pair(20, (-y).toFixed(3)); pair(30, 0); pair(11, x2.toFixed(3)); pair(21, (-y).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, x1Mm.toFixed(3)); pair(20, yMm.toFixed(3)); pair(30, 0); pair(11, x2Mm.toFixed(3)); pair(21, yMm.toFixed(3)); pair(31, 0);
                         // Ticks
-                        pair(0, 'LINE'); pair(8, layer); pair(10, (x1 - tick).toFixed(3)); pair(20, (-y - tick).toFixed(3)); pair(30, 0); pair(11, (x1 + tick).toFixed(3)); pair(21, (-y + tick).toFixed(3)); pair(31, 0);
-                        pair(0, 'LINE'); pair(8, layer); pair(10, (x2 - tick).toFixed(3)); pair(20, (-y - tick).toFixed(3)); pair(30, 0); pair(11, (x2 + tick).toFixed(3)); pair(21, (-y + tick).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, (x1Mm - tick).toFixed(3)); pair(20, (yMm - tick).toFixed(3)); pair(30, 0); pair(11, (x1Mm + tick).toFixed(3)); pair(21, (yMm + tick).toFixed(3)); pair(31, 0);
+                        pair(0, 'LINE'); pair(8, layer); pair(10, (x2Mm - tick).toFixed(3)); pair(20, (yMm - tick).toFixed(3)); pair(30, 0); pair(11, (x2Mm + tick).toFixed(3)); pair(21, (yMm + tick).toFixed(3)); pair(31, 0);
                         // Text
-                        pair(0, 'TEXT'); pair(8, layer); pair(10, ((x1 + x2) / 2).toFixed(3)); pair(20, (-y + 14).toFixed(3)); pair(30, 0); pair(40, (dim.fontSize || 13).toFixed(2)); pair(1, dim.text);
+                        pair(0, 'TEXT'); pair(8, layer); pair(10, ((x1Mm + x2Mm) / 2).toFixed(3)); pair(20, (yMm + txtOff).toFixed(3)); pair(30, 0); pair(40, textH.toFixed(2)); pair(1, dim.text);
                     }
                 }
             });
@@ -1324,10 +1480,47 @@
             } else if (ent.type === 'RECT') {
                 if (ent.fillColor) {
                     ctx.fillStyle = ent.fillColor;
-                    ctx.fillRect(ent.x, ent.y, ent.w, ent.h);
+                    if (ent.innerInset > 0 && ent.w > 2 * ent.innerInset && ent.h > 2 * ent.innerInset) {
+                        ctx.beginPath();
+                        ctx.rect(ent.x, ent.y, ent.w, ent.h);
+                        ctx.rect(ent.x + ent.innerInset, ent.y + ent.innerInset, ent.w - 2 * ent.innerInset, ent.h - 2 * ent.innerInset);
+                        ctx.fill('evenodd');
+                    } else {
+                        ctx.fillRect(ent.x, ent.y, ent.w, ent.h);
+                    }
                 }
                 if (ent.color || !ent.fillColor) {
                     ctx.strokeRect(ent.x, ent.y, ent.w, ent.h);
+                }
+            } else if (ent.type === 'HATCH') {
+                const b = ent.getBoundingBox();
+                if (ent.boundary.length >= 3 && b.width > 0 && b.height > 0) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(ent.boundary[0].x, ent.boundary[0].y);
+                    for (let i = 1; i < ent.boundary.length; i++) ctx.lineTo(ent.boundary[i].x, ent.boundary[i].y);
+                    ctx.closePath();
+                    if (ent.fillColor) {
+                        ctx.fillStyle = ent.fillColor;
+                        ctx.fill();
+                    }
+                    ctx.clip();
+                    ctx.strokeStyle = ent.hatchColor || strokeColor;
+                    ctx.lineWidth = 0.6;
+                    const step = ent.spacing || 8;
+                    for (let d = -b.height; d < b.width + b.height; d += step) {
+                        ctx.beginPath();
+                        ctx.moveTo(b.minX + d, b.minY);
+                        ctx.lineTo(b.minX + d + b.height, b.maxY);
+                        ctx.stroke();
+                        if (ent.pattern === 'flymesh') {
+                            ctx.beginPath();
+                            ctx.moveTo(b.minX + d, b.maxY);
+                            ctx.lineTo(b.minX + d + b.height, b.minY);
+                            ctx.stroke();
+                        }
+                    }
+                    ctx.restore();
                 }
             } else if (ent.type === 'LWPOLYLINE') {
                 if (ent.vertices.length > 0) {
@@ -1388,12 +1581,15 @@
                 const y1 = Math.min(dim.y1, dim.y2);
                 const y2 = Math.max(dim.y1, dim.y2);
                 const midY = (y1 + y2) / 2;
+                const onRight = x > dim.x1;
+                const extEnd = onRight ? x + 3 : x - 3;
+                const txtX = onRight ? x + 14 : x - 14;
 
                 // Extension lines (dashed light)
                 ctx.setLineDash([2, 3]);
                 ctx.beginPath();
-                ctx.moveTo(dim.x1, dim.y1); ctx.lineTo(x - 3, dim.y1);
-                ctx.moveTo(dim.x2, dim.y2); ctx.lineTo(x - 3, dim.y2);
+                ctx.moveTo(dim.x1, dim.y1); ctx.lineTo(extEnd, dim.y1);
+                ctx.moveTo(dim.x2, dim.y2); ctx.lineTo(extEnd, dim.y2);
                 ctx.stroke();
 
                 // Main dimension line
@@ -1410,7 +1606,7 @@
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.save();
-                ctx.translate(x - 14, midY);
+                ctx.translate(txtX, midY);
                 ctx.rotate(-Math.PI / 2);
                 ctx.fillText(dim.text, 0, 0);
                 ctx.restore();
@@ -1419,12 +1615,14 @@
                 const x1 = Math.min(dim.x1, dim.x2);
                 const x2 = Math.max(dim.x1, dim.x2);
                 const midX = (x1 + x2) / 2;
+                const above = y < dim.y1;
+                const extEnd = above ? y - 3 : y + 3;
 
                 // Extension lines
                 ctx.setLineDash([2, 3]);
                 ctx.beginPath();
-                ctx.moveTo(dim.x1, dim.y1); ctx.lineTo(dim.x1, y + 3);
-                ctx.moveTo(dim.x2, dim.y2); ctx.lineTo(dim.x2, y + 3);
+                ctx.moveTo(dim.x1, dim.y1); ctx.lineTo(dim.x1, extEnd);
+                ctx.moveTo(dim.x2, dim.y2); ctx.lineTo(dim.x2, extEnd);
                 ctx.stroke();
 
                 // Main dimension line
@@ -1439,8 +1637,8 @@
                 // Text
                 ctx.font = `bold ${dim.fontSize || 12}px JetBrains Mono, monospace`;
                 ctx.textAlign = 'center';
-                ctx.textBaseline = 'bottom';
-                ctx.fillText(dim.text, midX, y - 4);
+                ctx.textBaseline = above ? 'bottom' : 'top';
+                ctx.fillText(dim.text, midX, above ? y - 4 : y + 4);
             }
 
             ctx.restore();

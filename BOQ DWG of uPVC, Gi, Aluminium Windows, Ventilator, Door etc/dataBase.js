@@ -1030,7 +1030,7 @@
         {
                 "id": "SL1",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SL1 - SMG Slim 16×45 Single Door + Fixed Panel",
                 "type": "slim_partition_swing",
                 "code": "SL1",
@@ -1045,7 +1045,7 @@
                 "glassType": "8mm Clear Toughened Glass",
                 "weight": 86.4,
                 "desc": "SMG SP-16 · 800 door + 1000 fixed",
-                "location": "Bedroom Window",
+                "location": "Study / Office Partition",
                 "hardware": "Slim Concealed Pivot Hinge + SP-HL Slim Handle + EPDM Acoustic Gasket",
                 "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
                 "mesh": "None"
@@ -1068,8 +1068,8 @@
                 "glassType": "8mm Clear Toughened Glass",
                 "weight": 86.4,
                 "desc": "Ozone Linea · 900 fixed + 900 sliding",
-                "location": "Bedroom Window",
-                "hardware": "Slim Concealed Pivot Hinge + SP-HL Slim Handle + EPDM Acoustic Gasket",
+                "location": "Dining / Studio Partition",
+                "hardware": "Ozone Linea Top Track + Soft-Close Sliding Carriages + Slim Pull Handle",
                 "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
                 "mesh": "None"
         },
@@ -1090,16 +1090,16 @@
                 "profileSeries": "Grayzo - Delta Slim Profile Door System",
                 "glassType": "10mm Clear Toughened Glass",
                 "weight": 96,
-                "desc": "Grayzo Delta · 2 × 800 leaves",
-                "location": "Bedroom Window",
-                "hardware": "Slim Concealed Pivot Hinge + SP-HL Slim Handle + EPDM Acoustic Gasket",
+                "desc": "Grayzo Delta · 2 × 800 swing leaves",
+                "location": "Living / Lounge Double Door",
+                "hardware": "Grayzo Delta Concealed Pivots / Floor Spring + Long Pull Handles",
                 "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
                 "mesh": "None"
         },
         {
                 "id": "SL4",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SL4 - SMG Slim 25×45 Fixed Glazed Partition",
                 "type": "slim_partition_fixed",
                 "code": "SL4",
@@ -1114,15 +1114,15 @@
                 "glassType": "10mm Clear Toughened Glass",
                 "weight": 140,
                 "desc": "SMG SP-25 · fixed glazed partition",
-                "location": "Bedroom Window",
-                "hardware": "Slim Concealed Pivot Hinge + SP-HL Slim Handle + EPDM Acoustic Gasket",
+                "location": "Conference Room Acoustic Partition",
+                "hardware": "SP-25-PC Corner Cleats + SP-D-10 Glass Dividers + EPDM Acoustic Gasket",
                 "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
                 "mesh": "None"
         },
         {
                 "id": "SMG-PT1",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG PT Door 1+1 (180° Flat Swing + Slide)",
                 "type": "pt_door_1_1",
                 "code": "PT1",
@@ -1145,7 +1145,7 @@
         {
                 "id": "SMG-PT2",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG PT Door 1+2 (3-Leaf 180° Flat Swing + Slide)",
                 "type": "pt_door_1_2",
                 "code": "PT2",
@@ -1168,7 +1168,7 @@
         {
                 "id": "SMG-TEL1",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Telescopic 1 Fix + 1 Slide Door",
                 "type": "telescopic_1fix_1slide",
                 "code": "TL1",
@@ -1191,7 +1191,7 @@
         {
                 "id": "SMG-TEL2",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Telescopic 1 Fix + 2 Slide Door",
                 "type": "telescopic_1fix_2slide",
                 "code": "TL2",
@@ -1212,9 +1212,32 @@
                 "mesh": "None"
         },
         {
+                "id": "SMG-TEL3",
+                "category": "slim",
+                "isPdf": true,
+                "name": "SMG Telescopic 1 Fix + 3 Slide Door",
+                "type": "telescopic_1fix_3slide",
+                "code": "TL3",
+                "width": 3600,
+                "height": 2600,
+                "transomHeight": 2600,
+                "mullionWidth": 900,
+                "slimSystem": "SMG_TELESCOPIC",
+                "profileColor": "#ffffff",
+                "colorName": "WHITE",
+                "profileSeries": "SMG - Telescopic Soft-Close Sliding Door (SP-SL Series)",
+                "glassType": "8mm Clear Toughened Glass",
+                "weight": 187.2,
+                "desc": "SMG SP-SL-1+3 · 900 fix + 3 × 900 telescopic sliding leaves with soft close",
+                "location": "Main Conference Room / Multi-Purpose Hall",
+                "hardware": "Multi-Tier Cascading Cable Drive + Hydraulic Soft-Close Dampers",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
+        },
+        {
                 "id": "SMG-SYN2",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Synchronized 2 Fix + 2 Slide Door",
                 "type": "synchronized_2fix_2slide",
                 "code": "SYN",
@@ -1237,7 +1260,7 @@
         {
                 "id": "SMG-BF2",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Bi-Fold 2-Leaf Partition",
                 "type": "sliding_folding_2panel",
                 "code": "BF2",
@@ -1260,7 +1283,7 @@
         {
                 "id": "SMG-SF3",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Sliding Folding 3-Leaf Partition",
                 "type": "sliding_folding_3panel",
                 "code": "SF3",
@@ -1283,7 +1306,7 @@
         {
                 "id": "SMG-BF4",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Bi-Fold 4-Leaf Partition",
                 "type": "sliding_folding_4panel",
                 "code": "BF4",
@@ -1306,7 +1329,7 @@
         {
                 "id": "SMG-SF6",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Sliding Folding 6-Leaf Partition",
                 "type": "sliding_folding_6panel",
                 "code": "SF6",
@@ -1329,9 +1352,9 @@
         {
                 "id": "SMG-SL3",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Perfect 3-Track Sliding (3-Sash)",
-                "type": "sliding_3track_3sash",
+                "type": "slim_perfect_3slide",
                 "code": "SP3",
                 "width": 2400,
                 "height": 2600,
@@ -1343,16 +1366,39 @@
                 "profileSeries": "SMG - Perfect Multi-Track Sliding Door (SP-SL 0+3 / 0+4 / 0+6)",
                 "glassType": "8mm Clear Toughened Glass",
                 "weight": 124.8,
-                "desc": "SMG SP-SL-0+3 · 3 sliding doors both way opening soft close",
+                "desc": "SMG SP-SL-0+3 · all 3 sliding doors both way opening soft close",
                 "location": "Acoustic Office Glazing",
-                "hardware": "Heavy-Duty Tandem Rollers + Pop-Up Crescent Lock + Anti-Lift Blocks",
-                "reinforcement": "1.5 mm Galvanised Steel (IS 277)",
-                "mesh": "SS 304 High-Tensile Security Wire Mesh"
+                "hardware": "SMG SP-SL 0+3 Top & Bottom Track + Both-Way Soft Close Carriages (60–80 kg)",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
+        },
+        {
+                "id": "SMG-SL4",
+                "category": "slim",
+                "isPdf": true,
+                "name": "SMG Perfect 4-Track Sliding (4-Sash Soft Close)",
+                "type": "slim_perfect_4slide",
+                "code": "SP4",
+                "width": 3200,
+                "height": 2600,
+                "transomHeight": 2600,
+                "mullionWidth": 800,
+                "slimSystem": "SMG_PERFECT_SLIDE",
+                "profileColor": "#ffffff",
+                "colorName": "WHITE",
+                "profileSeries": "SMG - Perfect Multi-Track Sliding Door (SP-SL 0+3 / 0+4 / 0+6)",
+                "glassType": "8mm Clear Toughened Glass",
+                "weight": 166.4,
+                "desc": "SMG SP-SL-0+4 · all 4 sliding doors both way opening soft close",
+                "location": "Banquet Hall / Living Deck Patio",
+                "hardware": "SMG SP-SL 0+4 Top & Bottom Track + Both-Way Soft Close Carriages (60–80 kg)",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
         },
         {
                 "id": "SMG-GHOST",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Invisible Ghost Sliding Door",
                 "type": "invisible_ghost_door",
                 "code": "GD1",
@@ -1375,10 +1421,10 @@
         {
                 "id": "SMG-10",
                 "category": "slim",
-                "isPdf": false,
+                "isPdf": true,
                 "name": "SMG Minimal 10×14 Fixed Glazing w/ Georgian Bars",
                 "type": "slim_minimal_fixed",
-                "code": "SP10",
+                "code": "SM1",
                 "width": 2000,
                 "height": 2800,
                 "transomHeight": 2800,
@@ -1404,21 +1450,25 @@
      * Fenestration Series & Profiles Specification
      */
     const PROFILE_SERIES = [
-        { id: 'OKOTECH_O7', name: 'OKOTECH - O7 CASEMENT SERIES', type: 'casement', frameDepth: 60, outerThick: 60, sashThick: 75 },
-        { id: 'VEKA_I60', name: 'Veka - I 60 Sliding Series', type: 'sliding', frameDepth: 60, outerThick: 60, sashThick: 66 },
-        { id: 'REHAU_EURO', name: 'REHAU - Euro-Design 60 Plus', type: 'casement', frameDepth: 60, outerThick: 60, sashThick: 70 },
-        { id: 'PROMINANCE_PREMIUM', name: 'Prominance - 2.5 Track Heavy Duty', type: 'sliding', frameDepth: 88, outerThick: 65, sashThick: 72 },
-        { id: 'ALU_SLIM', name: 'Minimal Slim Aluminium Profile', type: 'all', frameDepth: 45, outerThick: 45, sashThick: 55 },
-        { id: 'HAFELE_FRAMELESS', name: 'HAFELE - Frameless Glass Fittings (Ø19mm Header & SS304 Patch)', type: 'shower', frameDepth: 19, outerThick: 4, sashThick: 0 },
+        { id: 'OKOTECH_O7', name: 'OKOTECH - O7 CASEMENT SERIES', type: 'casement', frameDepth: 60, outerThick: 60, sashThick: 75, outerSpec: 'Cmt Outer 60mm × 58mm', sashSpec: 'Cmt Outward Sash 60mm × 78mm', outerRi: 'Ri 19×27×19mm (1.2mm)', sashRi: 'Ri 16×32×27.5mm (1.5mm)' },
+        { id: 'OKOTECH_O7_SLD', name: 'OKOTECH - O7 SLIDING SERIES', type: 'sliding', frameDepth: 88, outerThick: 60, sashThick: 60, outerSpec: 'Sld 2.5/3 Track 88mm × 52mm', sashSpec: 'Sld Sash 42mm × 60mm', outerRi: 'Ri 16×32×16mm (1.2mm)', sashRi: 'Ri 15×29×15mm (1.5mm)' },
+        { id: 'OKOTECH_O5', name: 'OKOTECH - O5 CASEMENT SERIES', type: 'casement', frameDepth: 50, outerThick: 45, sashThick: 70, outerSpec: 'Cmt Outer 45mm × 50mm', sashSpec: 'Cmt Outward Sash 45mm × 70mm', outerRi: 'Ri 12.2×28.5mm (1.2mm)', sashRi: 'Ri 10.5×18.2×28.5mm (1.5mm)' },
+        { id: 'VEKA_I60', name: 'Veka - I 60 Sliding Series', type: 'sliding', frameDepth: 60, outerThick: 60, sashThick: 75, outerSpec: '41201-15100 / 94mm Track', sashSpec: '41201-03000 / 75mm Sash', outerRi: 'GI Steel 1.2mm Channel', sashRi: 'GI Steel 1.5mm Box' },
+        { id: 'VEKA_I60_CMT', name: 'Veka - I 60 Casement Series', type: 'casement', frameDepth: 60, outerThick: 60, sashThick: 72, outerSpec: 'Veka I60 Outer 60mm', sashSpec: 'Veka I60 Sash 72mm', outerRi: 'GI Steel 1.5mm', sashRi: 'GI Steel 1.5mm' },
+        { id: 'VEKA_I39', name: 'Veka - I 39 Compact Casement', type: 'casement', frameDepth: 39, outerThick: 45, sashThick: 60, outerSpec: 'Veka I39 Compact Outer 45mm', sashSpec: 'Veka I39 Vent Sash 60mm', outerRi: 'GI Steel 1.2mm', sashRi: 'GI Steel 1.2mm' },
+        { id: 'REHAU_EURO', name: 'REHAU - Euro-Design 60 Plus', type: 'casement', frameDepth: 60, outerThick: 60, sashThick: 70, outerSpec: 'REHAU 3-Chamber 60mm Outer', sashSpec: 'REHAU 70mm Casement Sash', outerRi: 'GI Steel 1.5mm', sashRi: 'GI Steel 1.5mm' },
+        { id: 'PROMINANCE_PREMIUM', name: 'Prominance - 2.5 Track Heavy Duty', type: 'sliding', frameDepth: 88, outerThick: 65, sashThick: 72, outerSpec: 'Prominance 88mm Track', sashSpec: 'Prominance 72mm Sash', outerRi: 'GI Steel 1.5mm', sashRi: 'GI Steel 1.5mm' },
+        { id: 'ALU_SLIM', name: 'Minimal Slim Aluminium Profile', type: 'all', frameDepth: 45, outerThick: 45, sashThick: 55, outerSpec: '6063-T6 Slim 45mm Frame', sashSpec: '6063-T6 Slim 55mm Sash', outerRi: '6063-T6 Alloy Extrusion', sashRi: '6063-T6 Alloy Extrusion' },
+        { id: 'HAFELE_FRAMELESS', name: 'HAFELE - Frameless Glass Fittings (Ø19mm Header & SS304 Patch)', type: 'shower', frameDepth: 19, outerThick: 4, sashThick: 0, outerSpec: 'Ø19mm SS304 Header Rod (981.20.193)', sashSpec: 'Frameless 10mm Toughened Glass', outerRi: 'SS304 Solid Tie Rod', sashRi: '981.55.066 Patch Hinge' },
         // SMG Slim Aluminium Series (Catalogue Edition-II)
-        { id: 'SMG_SP16', name: 'SMG - Slim Profile 16×45 (SP-16 Series)', type: 'slim', frameDepth: 45, outerThick: 16, sashThick: 45 },
-        { id: 'SMG_SP07', name: 'SMG - Slim Profile 07×45 (SP-07 Series)', type: 'slim', frameDepth: 45, outerThick: 17.8, sashThick: 45 },
-        { id: 'SMG_SP25', name: 'SMG - Slim Profile 25×45 (SP-25 Series)', type: 'slim', frameDepth: 45, outerThick: 25, sashThick: 45 },
-        { id: 'SMG_PT', name: 'SMG - PT Door System (180° Flat Swing + Sliding)', type: 'slim', frameDepth: 45, outerThick: 16, sashThick: 45 },
-        { id: 'SMG_TEL', name: 'SMG - Telescopic Soft-Close Sliding Door (SP-SL Series)', type: 'slim', frameDepth: 45, outerThick: 16, sashThick: 45 },
-        { id: 'SMG_SYN', name: 'SMG - Synchronized Sliding System (SP-SL Series)', type: 'slim', frameDepth: 45, outerThick: 16, sashThick: 45 },
-        { id: 'SMG_BF', name: 'SMG - Bi-Fold & Sliding Folding Partition (SP-BF / SP-SF Series)', type: 'slim', frameDepth: 45, outerThick: 25, sashThick: 45 },
-        { id: 'SMG_SP10', name: 'SMG - Ultra Slim 10×14 / 14mm Series', type: 'slim', frameDepth: 14, outerThick: 10, sashThick: 14 }
+        { id: 'SMG_SP16', name: 'SMG - Slim Profile 16×45 (SP-16 Series)', type: 'slim', frameDepth: 45, outerThick: 16, sashThick: 45, outerSpec: 'SP-16-11 / SP-16-22 (16×45mm)', sashSpec: 'SP-16-15 Openable (16×45mm)', outerRi: '6063-T6 Alloy', sashRi: 'SP-16-PC Corner Cleat' },
+        { id: 'SMG_SP07', name: 'SMG - Slim Profile 07×45 (SP-07 Series)', type: 'slim', frameDepth: 45, outerThick: 17.8, sashThick: 45, outerSpec: 'SP-07-11 / SP-07-22 (17.8×45mm)', sashSpec: 'SP-07-12 Centre (7mm face)', outerRi: '6063-T6 Alloy', sashRi: 'SP-07-PC Corner Cleat' },
+        { id: 'SMG_SP25', name: 'SMG - Slim Profile 25×45 (SP-25 Series)', type: 'slim', frameDepth: 45, outerThick: 25, sashThick: 45, outerSpec: 'SP-25-01 / SP-25-10 (25×45mm)', sashSpec: 'SP-25-02 Openable (25×45mm)', outerRi: '6063-T6 Alloy', sashRi: 'SFS-8400 120kg Floor Hinge' },
+        { id: 'SMG_PT', name: 'SMG - PT Door System (180° Flat Swing + Sliding)', type: 'slim', frameDepth: 45, outerThick: 16, sashThick: 45, outerSpec: 'SP-PTD Top Track + Wall Pivot', sashSpec: 'SP-16-11 / 15 PT Leaf (16×45mm)', outerRi: '6063-T6 Alloy', sashRi: 'SP-PTD 180° Swing Kit' },
+        { id: 'SMG_TEL', name: 'SMG - Telescopic Soft-Close Sliding Door (SP-SL Series)', type: 'slim', frameDepth: 45, outerThick: 16, sashThick: 45, outerSpec: 'SP-SL-Track 35×36.5mm', sashSpec: 'SP-16 Slim Telescopic Sash', outerRi: '6063-T6 Alloy', sashRi: 'Telescopic Pulley + Soft Close' },
+        { id: 'SMG_SYN', name: 'SMG - Synchronized Sliding System (SP-SL Series)', type: 'slim', frameDepth: 45, outerThick: 16, sashThick: 45, outerSpec: 'SP-SL-Track 35×36.5mm', sashSpec: 'SP-16 Synchro Bi-Parting Sash', outerRi: '6063-T6 Alloy', sashRi: 'SS Wire-Rope Synchro Pulley' },
+        { id: 'SMG_BF', name: 'SMG - Bi-Fold & Sliding Folding Partition (SP-BF / SP-SF Series)', type: 'slim', frameDepth: 45, outerThick: 25, sashThick: 45, outerSpec: 'SP-BI FOLD Top/Bottom Track', sashSpec: 'SP-25 Folding Leaf (25×45mm)', outerRi: '6063-T6 Alloy', sashRi: 'Concealed Folding Carriage' },
+        { id: 'SMG_SP10', name: 'SMG - Ultra Slim 10×14 / 14mm Series', type: 'slim', frameDepth: 14, outerThick: 10, sashThick: 14, outerSpec: 'SP-10-01 / SP-14-01 (10/14mm)', sashSpec: 'SGB-16 Georgian Bar (16mm)', outerRi: '6063-T6 Alloy', sashRi: 'SP-10-PC Connector' }
     ];
 
     /**
@@ -1685,10 +1735,12 @@
      * Color Finishes & RAL Values
      */
     const COLOR_FINISHES = [
-        { id: 'BLACK', name: 'Dark Charcoal / Black', frameHex: '#111827', sashHex: '#1f2937', innerHex: '#374151' },
         { id: 'WHITE', name: 'uPVC Pure White', frameHex: '#f8fafc', sashHex: '#e2e8f0', innerHex: '#cbd5e1' },
+        { id: 'BLACK', name: 'Dark Charcoal / Black', frameHex: '#111827', sashHex: '#1f2937', innerHex: '#374151' },
         { id: 'ANTHRACITE', name: 'Anthracite Grey (RAL 7016)', frameHex: '#334155', sashHex: '#475569', innerHex: '#64748b' },
-        { id: 'WOODEN', name: 'Golden Oak Woodgrain', frameHex: '#78350f', sashHex: '#9a3412', innerHex: '#d97706' }
+        { id: 'WOODEN', name: 'Golden Oak Woodgrain', frameHex: '#78350f', sashHex: '#9a3412', innerHex: '#d97706' },
+        { id: 'BRUSH GOLD', name: 'Brush Gold Anodised', frameHex: '#b08d57', sashHex: '#9c7a44', innerHex: '#d4b883' },
+        { id: 'CHAMPAGNE', name: 'Brush Champagne Anodised', frameHex: '#c9bda3', sashHex: '#b5a88d', innerHex: '#e2dac6' }
     ];
 
     const DEFAULT_PROJECT_ITEMS = [
@@ -1996,6 +2048,8 @@
             telescopic_1fix_2slide: 'TL2',
             telescopic_1fix_3slide: 'TL3',
             synchronized_2fix_2slide: 'SYN',
+            slim_perfect_3slide: 'SP3',
+            slim_perfect_4slide: 'SP4',
             invisible_ghost_door: 'GD1',
             slim_minimal_fixed: 'SM1'
         };
@@ -2042,15 +2096,17 @@
             sliding_folding_2panel: 'Bi-Fold 2-Leaf Partition',
             sliding_folding_3panel: 'Sliding Folding 3-Leaf Partition',
             sliding_folding_4panel: 'Bi-Fold 4-Leaf Partition',
-            sliding_folding_5panel: 'Bi-Fold 5-Leaf Partition',
-            sliding_folding_6panel: 'Bi-Fold 6-Leaf Partition',
-            sliding_telescopic_3track: 'Telescopic 3-Track Slider',
-            sliding_telescopic_4panel: 'Telescopic 4-Track Slider',
-            sliding_pocket_door: 'Pocket Sliding System',
-            sliding_corner_90deg: 'Corner 90° Slider',
-            sliding_lift_slide: 'Heavy-Duty Lift & Slide',
-            sliding_vertical_hung: 'Vertical Guillotine Slider',
-            slide_and_turn: 'Slide & Turn Frameless Balcony System'
+            sliding_folding_6panel: 'Sliding Folding 6-Leaf System',
+            pt_door_1_1: 'PT Door 1+1 (Flat Swing + Slide)',
+            pt_door_1_2: 'PT Door 1+2 (3-Leaf Swing + Slide)',
+            telescopic_1fix_1slide: 'Telescopic 1 Fix + 1 Slide',
+            telescopic_1fix_2slide: 'Telescopic 1 Fix + 2 Slide',
+            telescopic_1fix_3slide: 'Telescopic 1 Fix + 3 Slide',
+            synchronized_2fix_2slide: 'Synchronized 2 Fix + 2 Slide',
+            slim_perfect_3slide: 'SMG Perfect 3-Door Slim Sliding (0+3)',
+            slim_perfect_4slide: 'SMG Perfect 4-Door Slim Sliding (0+4)',
+            invisible_ghost_door: 'Invisible Ghost Sliding Door',
+            slim_minimal_fixed: 'Ultra-Slim 10×14 Fixed Glazing'
         };
         return names[type] || (type ? type.replace(/_/g, ' ') : 'Window');
     }
@@ -2168,7 +2224,13 @@
                 'fixed_georgian', 'casement_door', 'casement_door_midrail', 'double_door_french', 'door_with_transom',
                 'sliding_2track', 'sliding_3track', 'sliding_3track_3sash', 'sliding_4panel', 'sliding_transom',
                 'vent_louver_fan', 'vent_double_bay', 'vent_double_bay_fix', 'vent_wide_fan', 'vent_louver_only', 'vent_fan_only', 'vent_top_hung',
-                'shower_2bay_rod', 'shower_2bay_stepped', 'shower_3bay_hafele'
+                'shower_2bay_rod', 'shower_2bay_stepped', 'shower_3bay_hafele',
+                'slim_partition_swing', 'slim_partition_sliding', 'slim_partition_double', 'slim_partition_fixed',
+                'pt_door_1_1', 'pt_door_1_2',
+                'sliding_folding_2panel', 'sliding_folding_3panel', 'sliding_folding_4panel', 'sliding_folding_6panel',
+                'telescopic_1fix_1slide', 'telescopic_1fix_2slide', 'telescopic_1fix_3slide',
+                'synchronized_2fix_2slide', 'slim_perfect_3slide', 'slim_perfect_4slide',
+                'invisible_ghost_door', 'slim_minimal_fixed'
             ];
 
             function normalizeType(inputStr) {
@@ -2176,6 +2238,25 @@
                 const s = inputStr.trim().toLowerCase().replace(/[-_]+/g, ' ');
                 const rawKey = inputStr.trim().toLowerCase().replace(/\s+/g, '_');
                 if (validTypes.includes(rawKey)) return rawKey;
+
+                if (/pt\s*door.*1\s*\+\s*2|pt2/i.test(s)) return 'pt_door_1_2';
+                if (/pt\s*door|pt1|180.*swing/i.test(s)) return 'pt_door_1_1';
+                if (/ghost|invisible/i.test(s)) return 'invisible_ghost_door';
+                if (/perfect.*4|0\s*\+\s*4|sp4/i.test(s)) return 'slim_perfect_4slide';
+                if (/perfect.*3|0\s*\+\s*3|sp3/i.test(s)) return 'slim_perfect_3slide';
+                if (/synchro|2\s*\+\s*2|bi[\s-]*parting/i.test(s)) return 'synchronized_2fix_2slide';
+                if (/tele.*1\s*\+\s*3|tl3/i.test(s)) return 'telescopic_1fix_3slide';
+                if (/tele.*1\s*\+\s*2|tl2/i.test(s)) return 'telescopic_1fix_2slide';
+                if (/tele.*1\s*\+\s*1|telescopic|tl1/i.test(s)) return 'telescopic_1fix_1slide';
+                if (/(bi[\s-]*fold|folding).*6|sf6/i.test(s)) return 'sliding_folding_6panel';
+                if (/(bi[\s-]*fold|folding).*4|bf4/i.test(s)) return 'sliding_folding_4panel';
+                if (/(bi[\s-]*fold|folding).*3|sf3/i.test(s)) return 'sliding_folding_3panel';
+                if (/bi[\s-]*fold|folding|bf2/i.test(s)) return 'sliding_folding_2panel';
+                if (/10\s*[x×]\s*14|minimal.*fix|sp10/i.test(s)) return 'slim_minimal_fixed';
+                if (/slim.*double|grayzo|sl3/i.test(s)) return 'slim_partition_double';
+                if (/slim.*slid|ozone|sl2/i.test(s)) return 'slim_partition_sliding';
+                if (/slim.*fix|sl4/i.test(s)) return 'slim_partition_fixed';
+                if (/slim|sl1/i.test(s)) return 'slim_partition_swing';
 
                 if (/stepped|78.*110|110.*78|sh2/i.test(s)) return 'shower_2bay_stepped';
                 if (/3\s*bay.*shower|hafele.*3|hafele|1\s*door.*2\s*fix|sh3/i.test(s)) return 'shower_3bay_hafele';
@@ -2428,16 +2509,26 @@
                 if (colorStr) {
                     const cs = colorStr.toUpperCase();
                     if (cs.includes('WHITE')) colorKey = 'WHITE';
+                    else if (cs.includes('GOLD') || cs.includes('BRASS')) colorKey = 'BRUSH GOLD';
+                    else if (cs.includes('CHAMPAGNE')) colorKey = 'CHAMPAGNE';
                     else if (cs.includes('ANTH') || cs.includes('GREY') || cs.includes('GRAY')) colorKey = 'ANTHRACITE';
                     else if (cs.includes('WOOD') || cs.includes('OAK') || cs.includes('BROWN')) colorKey = 'WOODEN';
                     else if (cs.includes('BLACK')) colorKey = 'BLACK';
                     else colorKey = 'WHITE';
                 }
 
-                const profileColor = colorKey === 'WHITE' ? '#ffffff' : (colorKey === 'ANTHRACITE' ? '#334155' : (colorKey === 'WOODEN' ? '#78350f' : '#111827'));
-                const resolvedSeries = seriesStr || (resolvedType.includes('sliding') ? 'Veka - I 60 Sliding Series' : 'OKOTECH - O7 CASEMENT SERIES');
+                const profileColorMap = {
+                    WHITE: '#ffffff',
+                    BLACK: '#111827',
+                    ANTHRACITE: '#334155',
+                    WOODEN: '#78350f',
+                    'BRUSH GOLD': '#b08d57',
+                    CHAMPAGNE: '#c9bda3'
+                };
+                const profileColor = profileColorMap[colorKey] || '#ffffff';
+                const resolvedSeries = seriesStr || (resolvedType.includes('sliding') && !resolvedType.startsWith('sliding_folding') ? 'Veka - I 60 Sliding Series' : 'OKOTECH - O7 CASEMENT SERIES');
                 const resolvedGlass = glassStr || (resolvedType.includes('vent') ? 'Single Glazing / Obscure' : '5mm Clear Toughened');
-                const areaSqFt = (finalW * finalH / 1000000) * 10.7639;
+                const areaSqFt = (finalW * finalH / 1000000) * 10.76391;
                 const weight = parseFloat((areaSqFt * 1.95).toFixed(2));
 
                 const rawLine = ((lines[i] || '') + ' ' + (typeStr || '')).toLowerCase();
