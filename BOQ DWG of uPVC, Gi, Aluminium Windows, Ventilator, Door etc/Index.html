@@ -329,6 +329,9 @@
         .finish-pill.is-gold {
             background: #b08d57; color: #ffffff; border: 1px solid #9c7a44;
         }
+        .finish-pill.is-rose-gold {
+            background: #b76e79; color: #ffffff; border: 1px solid #9c5a64;
+        }
         .finish-pill.is-champagne {
             background: #c9bda3; color: #1e293b; border: 1px solid #a89a7e;
         }
@@ -1266,6 +1269,7 @@
                                     <div class="color-swatch" data-color="#334155" data-name="ANTHRACITE" style="--sw:#475569" title="Anthracite grey"><i></i>Anthracite</div>
                                     <div class="color-swatch" data-color="#78350f" data-name="WOODEN" style="--sw:#92400e" title="Golden oak woodgrain"><i></i>Oak</div>
                                     <div class="color-swatch" data-color="#b08d57" data-name="BRUSH GOLD" style="--sw:#b08d57" title="Brushed gold anodised"><i></i>Brass</div>
+                                    <div class="color-swatch" data-color="#b76e79" data-name="ROSE GOLD" style="--sw:#b76e79" title="Brushed Rose Gold anodised"><i></i>Rose Gold</div>
                                     <div class="color-swatch" data-color="#c9bda3" data-name="CHAMPAGNE" style="--sw:#c9bda3" title="Champagne anodised"><i></i>Champagne</div>
                                 </div>
                             </div>
@@ -1532,6 +1536,9 @@
                             <option value="WHITE">White</option>
                             <option value="ANTHRACITE">Anthracite</option>
                             <option value="WOODEN">Golden oak</option>
+                            <option value="BRUSH GOLD">Brush Gold</option>
+                            <option value="ROSE GOLD">Brush Rose Gold</option>
+                            <option value="CHAMPAGNE">Champagne</option>
                         </select>
                     </div>
                 </div>
@@ -2400,6 +2407,7 @@
             if (c === 'BLACK') return 'is-black';
             if (c === 'ANTHRACITE') return 'is-anthracite';
             if (c === 'WOODEN' || c === 'OAK') return 'is-oak';
+            if (c.includes('ROSE')) return 'is-rose-gold';
             if (c.includes('GOLD') || c.includes('BRASS')) return 'is-gold';
             if (c.includes('CHAMPAGNE')) return 'is-champagne';
             return '';
@@ -3901,6 +3909,10 @@
                 profileFillColor = '#78350f';
                 sashFillColor = '#9a3412';
                 profileInnerLine = '#d97706';
+            } else if (colorKey.includes('ROSE')) {
+                profileFillColor = '#b76e79';
+                sashFillColor = '#9c5a64';
+                profileInnerLine = '#e7c6cb';
             } else if (colorKey.includes('GOLD') || colorKey.includes('BRASS')) {
                 profileFillColor = '#b08d57';
                 sashFillColor = '#9c7a44';
@@ -6252,12 +6264,39 @@
             }
             ctx.restore();
 
-            // 4. Door leaves: swing line + pull handle on the lock stile
+            // 4. Door leaves: swing line, pull handle on lock stile + floor-spring machine graphic when specified
+            const hasFloorSpring = /floor\s*(machine|spring|hinge)|sfs-/i.test(state.hardware || '');
             const doors = panes.filter(p => p.bay.kind === 'door');
             doors.forEach((p, idx) => {
                 const hingedRight = doors.length > 1 && idx === doors.length - 1;
                 drawSwingTriangle(p.gx, p.gy, p.gw, p.gh, hingedRight ? 'right' : 'left', theme);
                 drawSlimPullHandle(p.gx, p.gy, p.gw, p.gh, !hingedRight, scale, theme);
+
+                if (hasFloorSpring) {
+                    ctx.save();
+                    const pivX = hingedRight ? p.gx + p.gw - Math.max(6, Math.round(28 * scale)) : p.gx;
+                    const boxW = Math.max(12, Math.round(32 * scale));
+                    const boxH = Math.max(7, Math.round(16 * scale));
+                    const topH = Math.max(6, Math.round(14 * scale));
+                    const fsFill = '#64748b';
+                    const fsStroke = theme.frameOutline;
+
+                    // Top pivot patch plate & recessed floor-spring machine housing box
+                    ctx.fillStyle = fsFill;
+                    ctx.strokeStyle = fsStroke;
+                    ctx.lineWidth = 1.2;
+                    ctx.fillRect(pivX, p.gy, boxW, topH);
+                    ctx.strokeRect(pivX, p.gy, boxW, topH);
+                    ctx.fillRect(pivX, h - boxH, boxW, boxH + 3);
+                    ctx.strokeRect(pivX, h - boxH, boxW, boxH + 3);
+
+                    if (cadScene) {
+                        cadScene.addEntity(new CAD_CORE.RectEntity({ x: pivX, y: p.gy, w: boxW, h: topH, layer: 'A-HRDW', fillColor: fsFill, color: fsStroke }));
+                        cadScene.addEntity(new CAD_CORE.RectEntity({ x: pivX, y: h - boxH, w: boxW, h: boxH + 3, layer: 'A-HRDW', fillColor: fsFill, color: fsStroke }));
+                    }
+                    drawSlimTextLabel('FLOOR SPRING', p.gx + p.gw * 0.5, p.gy + p.gh * 0.88, '700 8px "JetBrains Mono", monospace', theme.dimensionText, theme.tagBg, fsFill);
+                    ctx.restore();
+                }
             });
 
             // 5. Sliding leaf (2-panel 1+1 slim slider: Bay 0 Fixed, Bay 1 slides LEFT; handle on right outer jamb)
@@ -6833,9 +6872,10 @@
             const profileColor = cKey === 'WOODEN' ? '#78350f'
                 : (cKey === 'ANTHRACITE' ? '#334155'
                 : (cKey === 'BLACK' ? '#111827'
-                : (cKey === 'BRUSH GOLD' ? '#d97706'
-                : (cKey === 'CHAMPAGNE' ? '#c2a382'
-                : (cKey === 'WHITE' ? '#f1f5f9' : theme.trackSash)))));
+                : (cKey.includes('ROSE') ? '#b76e79'
+                : (cKey.includes('GOLD') ? '#d97706'
+                : (cKey.includes('CHAMPAGNE') ? '#c2a382'
+                : (cKey === 'WHITE' ? '#f1f5f9' : theme.trackSash))))));
             ctx.fillStyle = profileColor;
             ctx.fillRect(ox, planY, jambW, planH);
             ctx.fillRect(ox + pw - jambW, planY, jambW, planH);

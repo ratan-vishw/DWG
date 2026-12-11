@@ -1443,6 +1443,52 @@
                 "hardware": "Slim Concealed Pivot Hinge + SP-HL Slim Handle + EPDM Acoustic Gasket",
                 "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
                 "mesh": "None"
+        },
+        {
+                "id": "SMG-FS1",
+                "category": "slim",
+                "isPdf": true,
+                "name": "Rose Gold 3' Floor-Spring Door + 2' Fix (5'×8')",
+                "type": "slim_partition_swing",
+                "code": "SL1",
+                "width": 1524,
+                "height": 2438,
+                "transomHeight": 2438,
+                "mullionWidth": 914,
+                "slimSystem": "SMG_25_45",
+                "profileColor": "#b76e79",
+                "colorName": "ROSE GOLD",
+                "profileSeries": "SMG - Slim Profile 25×45 (SP-25 Series)",
+                "glassType": "10mm Clear Toughened Glass",
+                "weight": 92.89,
+                "desc": "Brush Rose Gold · 3' (914mm) Floor Machine Door + 2' (610mm) Fix × 8'",
+                "location": "Main Partition (5' × 8')",
+                "hardware": "SFS-8400 Hydraulic Floor Spring Machine (120kg) + Top Pivot + SGH-55 Long Handle",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
+        },
+        {
+                "id": "SMG-TEL-RG",
+                "category": "slim",
+                "isPdf": true,
+                "name": "Rose Gold 1+2 Telescopic Soft-Close (6.5'×8')",
+                "type": "telescopic_1fix_2slide",
+                "code": "TL2",
+                "width": 1981,
+                "height": 2438,
+                "transomHeight": 2438,
+                "mullionWidth": 660,
+                "slimSystem": "SMG_TELESCOPIC",
+                "profileColor": "#b76e79",
+                "colorName": "ROSE GOLD",
+                "profileSeries": "SMG - Telescopic Soft-Close Sliding Door (SP-SL Series)",
+                "glassType": "8mm Clear Toughened Glass",
+                "weight": 96.59,
+                "desc": "Brush Rose Gold · 6.5'×8' SP-SL-1+2 (1 Fix + 2 Telescopic Soft-Close)",
+                "location": "Living / Dining Partition (6.5' × 8')",
+                "hardware": "Multi-Tier Cascading Cable Drive + Hydraulic Soft-Close Dampers + Slim Pull Handle",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
         }
 ];
 
@@ -1740,6 +1786,7 @@
         { id: 'ANTHRACITE', name: 'Anthracite Grey (RAL 7016)', frameHex: '#334155', sashHex: '#475569', innerHex: '#64748b' },
         { id: 'WOODEN', name: 'Golden Oak Woodgrain', frameHex: '#78350f', sashHex: '#9a3412', innerHex: '#d97706' },
         { id: 'BRUSH GOLD', name: 'Brush Gold Anodised', frameHex: '#b08d57', sashHex: '#9c7a44', innerHex: '#d4b883' },
+        { id: 'ROSE GOLD', name: 'Brush Rose Gold Anodised', frameHex: '#b76e79', sashHex: '#9c5a64', innerHex: '#dfb1b8' },
         { id: 'CHAMPAGNE', name: 'Brush Champagne Anodised', frameHex: '#c9bda3', sashHex: '#b5a88d', innerHex: '#e2dac6' }
     ];
 
@@ -2509,6 +2556,7 @@
                 if (colorStr) {
                     const cs = colorStr.toUpperCase();
                     if (cs.includes('WHITE')) colorKey = 'WHITE';
+                    else if (cs.includes('ROSE')) colorKey = 'ROSE GOLD';
                     else if (cs.includes('GOLD') || cs.includes('BRASS')) colorKey = 'BRUSH GOLD';
                     else if (cs.includes('CHAMPAGNE')) colorKey = 'CHAMPAGNE';
                     else if (cs.includes('ANTH') || cs.includes('GREY') || cs.includes('GRAY')) colorKey = 'ANTHRACITE';
@@ -2523,6 +2571,7 @@
                     ANTHRACITE: '#334155',
                     WOODEN: '#78350f',
                     'BRUSH GOLD': '#b08d57',
+                    'ROSE GOLD': '#b76e79',
                     CHAMPAGNE: '#c9bda3'
                 };
                 const profileColor = profileColorMap[colorKey] || '#ffffff';
