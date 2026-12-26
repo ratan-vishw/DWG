@@ -607,6 +607,75 @@
         .handing-row strong { display: block; font-size: 12px; font-weight: 600; }
         .handing-row span { font-size: 11.5px; color: var(--text-3); }
 
+        .handle-style-field {
+            grid-column: 1 / -1;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            border: 0;
+            margin: 0;
+            padding: 0;
+            min-width: 0;
+        }
+        .handle-style-field legend {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-2);
+            margin-bottom: 5px;
+            padding: 0;
+        }
+        .handle-style-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .handle-style-opt {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 36px;
+            padding: 6px 10px;
+            border: 1px solid var(--line-2);
+            border-radius: var(--radius-sm);
+            background: #fff;
+            color: var(--text-2);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: border-color .12s, background .12s, color .12s;
+        }
+        .handle-style-opt:hover { background: var(--panel-2); color: var(--text); }
+        .handle-style-opt input[type="radio"] {
+            position: absolute;
+            clip-path: inset(50%);
+            overflow: hidden;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            border: 0;
+            white-space: nowrap;
+        }
+        .handle-style-opt:has(input:checked) {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent-2);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+        .handle-style-opt:has(input:focus-visible) {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .handle-style-opt .h-glyph {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            flex: none;
+        }
+
         .color-swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
         .color-swatch {
             display: flex; flex-direction: column; align-items: center; gap: 5px;
@@ -1091,6 +1160,8 @@
                                         <option value="casement_door_midrail">Door with Mid-Rail &amp; Kickplate</option>
                                         <option value="double_door_french">French Double Door (2-Panel Meeting)</option>
                                         <option value="door_with_transom">Door with Top Fanlight / Transom</option>
+                                        <option value="arch_double_door">Arched Double Swing Door (AD1)</option>
+                                        <option value="arch_single_door">Arched Single Swing Door (AS1)</option>
                                     </optgroup>
                                     <optgroup label="Ventilators">
                                         <option value="vent_louver_fan">Ventilator: Fan + Louvers (V1)</option>
@@ -1117,6 +1188,8 @@
                                         <option value="slim_partition_sliding">Slim Partition: 2-Panel Sliding</option>
                                         <option value="slim_partition_double">Slim Partition: Double Swing Doors</option>
                                         <option value="slim_partition_fixed">Slim Partition: Fixed Glazed</option>
+                                        <option value="slim_partition_fix_door_fix">Slim Partition: Fix + Door + Fix (3-Bay SL5)</option>
+                                        <option value="slim_partition_fix_door">Slim Partition: Fix + Door (2-Bay SL6)</option>
                                     </optgroup>
                                     <optgroup label="Bi-Fold &amp; Sliding Folding Doors (SMG Edition-II)">
                                         <option value="sliding_folding_2panel">Bi-Fold 2-Leaf Partition (SP-BF-02 / SP-SF-02)</option>
@@ -1174,6 +1247,21 @@
                                 <label for="slimSystemSelect">Slim partition system</label>
                                 <select id="slimSystemSelect"></select>
                             </div>
+                            <fieldset class="handle-style-field" id="groupHandleStyle">
+                                <legend>Handle style (I or L)</legend>
+                                <div class="handle-style-group">
+                                    <label class="handle-style-opt" for="handleStyleI" title="I-Handle (Vertical Pull Bar)">
+                                        <input type="radio" id="handleStyleI" name="handleStyle" value="I" checked>
+                                        <svg class="h-glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="2" x2="8" y2="14"/></svg>
+                                        <span>I-Handle</span>
+                                    </label>
+                                    <label class="handle-style-opt" for="handleStyleL" title="L-Handle (Lever / L-Pull)">
+                                        <input type="radio" id="handleStyleL" name="handleStyle" value="L">
+                                        <svg class="h-glyph" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2v11h7"/></svg>
+                                        <span>L-Handle</span>
+                                    </label>
+                                </div>
+                            </fieldset>
                             <div class="shower-note" id="showerDoorNote"></div>
                             <div class="shower-note" id="slimSystemNote"></div>
                             <div class="handing-row">
@@ -1667,6 +1755,7 @@
             georgianCols: 2,
             georgianRows: 3,
             flipHorizontal: false,
+            handleStyle: 'I',       // 'I' (vertical pull bar) | 'L' (L-shaped lever / pull)
             dimFontSize: 2.5,       // em – dimension callout text size
             dimSubFontSize: 1.8,    // em – sub-dimension text size
             itemTextScale: 1.0      // multiplier for in-item labels (glass #, sash tags)
@@ -2429,7 +2518,9 @@
 
             const isShower = isShowerType(t);
             const isSlim = isSlimType(t);
-            const outerFrameM = isShower ? 0 : (2 * (w + h)) / 1000;
+            const archR = isArchDoorType(t) ? Math.min(w / 2, h * 0.48) : 0;
+            const outerFrameM = isShower ? 0
+                : (isArchDoorType(t) ? (2 * Math.max(0, h - archR) + Math.PI * archR + w) / 1000 : (2 * (w + h)) / 1000);
             const headerRodM = (isShower && t !== 'shower_2bay_stepped') ? (w / 1000) : 0;
 
             let mullionM = 0;
@@ -2469,6 +2560,14 @@
                     sashM = 2 * (Math.max(150, w - mw - outerT) + Math.max(150, h - 2 * outerT)) / 1000;
                 } else if (t === 'casement_french' || t === 'double_door_french') {
                     sashM = (2 * w + 4 * h) / 1000;
+                } else if (t === 'arch_double_door') {
+                    const rMm = Math.min(w / 2, h * 0.48);
+                    const straightMm = Math.max(0, h - rMm);
+                    sashM = (2 * (straightMm + h + (Math.PI * rMm) / 2) + w + 2 * (straightMm + (Math.PI * rMm) / 2)) / 1000;
+                } else if (t === 'arch_single_door') {
+                    const rMm = Math.min(w / 2, h * 0.48);
+                    const straightMm = Math.max(0, h - rMm);
+                    sashM = (2 * (2 * straightMm + Math.PI * rMm) + 2 * w) / 1000;
                 } else if (t === 'casement_triple') {
                     const sideW = clampNum(Number(item.mullionWidth) || Math.round(w / 3), 200, Math.round(w * 0.42));
                     sashM = 2 * (2 * sideW + 2 * Math.max(150, h - 2 * outerT)) / 1000;
@@ -2635,8 +2734,9 @@
                     state.profileSeries = sys.seriesLabel;
                     state.glassType = `${sys.glassMm[0]}mm Clear Toughened Glass`;
                     state.mullionWidth = t === 'slim_partition_swing' ? 800
-                        : (t === 'pt_door_1_2' || t === 'slim_perfect_3slide' ? Math.round(state.width / 3)
-                        : (t === 'slim_perfect_4slide' || t === 'synchronized_2fix_2slide' ? Math.round(state.width / 4) : Math.round(state.width / 2)));
+                        : (t === 'slim_partition_fix_door' ? Math.min(900, Math.round(state.width * 0.6))
+                        : (t === 'slim_partition_fix_door_fix' || t === 'pt_door_1_2' || t === 'slim_perfect_3slide' ? Math.round(state.width / 3)
+                        : (t === 'slim_perfect_4slide' || t === 'synchronized_2fix_2slide' ? Math.round(state.width / 4) : Math.round(state.width / 2))));
                     state.transomHeight = state.height;
                     state.reinforcement = '6063-T6 Extruded Architectural Aluminium Alloy';
                     state.mesh = 'None';
@@ -2655,6 +2755,9 @@
                     } else {
                         state.hardware = 'Slim Concealed Pivot Hinge + SP-HL Slim Handle + EPDM Acoustic Gasket';
                     }
+                }
+                if (t === 'slim_partition_fix_door' && prevType !== 'slim_partition_fix_door') {
+                    state.handleStyle = 'L';
                 }
                 if (t === 'slim_minimal_fixed' && (!state.georgianBars || state.georgianBars === 'none')) {
                     state.georgianBars = '2x3';
@@ -2688,10 +2791,20 @@
                         state.reinforcement = t === 'sliding_4panel' ? '2.0 mm Heavy-Duty Galvanised Steel' : '1.5 mm Galvanised Steel (IS 277)';
                         state.mesh = t.includes('3track') ? 'SS 304 High-Tensile Security Wire Mesh' : 'None';
                     } else if (nowFamily === 'door') {
-                        state.profileSeries = 'OKOTECH - O7 CASEMENT SERIES';
-                        state.glassType = t === 'casement_door_midrail' ? '5mm Toughened + Solid Panel' : '6 MM CLEAR TOUGHENED GLASS';
-                        state.hardware = '3D Adjustable Hinges + 5-Point Security Mortise Lock + Lever Handle';
-                        state.reinforcement = '2.0 mm Heavy-Duty Galvanised Steel';
+                        if (isArchDoorType(t)) {
+                            state.profileSeries = 'Minimal Slim Aluminium Profile';
+                            state.glassType = '8mm Clear Toughened Glass';
+                            state.hardware = t === 'arch_single_door'
+                                ? 'Concealed Arch Pivot Hinges + Architectural Pull Handle + Magnetic Catch'
+                                : 'Concealed Arch Pivot Hinges + Dual Architectural Pull Handles + Magnetic Catch';
+                            state.reinforcement = '6063-T6 Extruded Architectural Aluminium Alloy';
+                            state.handleStyle = state.handleStyle || 'I';
+                        } else {
+                            state.profileSeries = 'OKOTECH - O7 CASEMENT SERIES';
+                            state.glassType = t === 'casement_door_midrail' ? '5mm Toughened + Solid Panel' : '6 MM CLEAR TOUGHENED GLASS';
+                            state.hardware = '3D Adjustable Hinges + 5-Point Security Mortise Lock + Lever Handle';
+                            state.reinforcement = '2.0 mm Heavy-Duty Galvanised Steel';
+                        }
                         state.mesh = 'None';
                     } else if (nowFamily === 'vent') {
                         state.profileSeries = 'OKOTECH - O5 CASEMENT SERIES';
@@ -2717,8 +2830,12 @@
                     state.georgianBars = 'auto';
                 }
                 state.desc = getTypeName(t);
-                const wtFactor = nowFamily === 'door' ? 2.15 : (nowFamily === 'vent' ? 1.15 : (nowFamily === 'fixed' ? 1.65 : 1.95));
-                state.weight = +(areaSqFt * wtFactor).toFixed(3);
+                if (isArchDoorType(t)) {
+                    state.weight = archDoorGlassWeight(state.width, state.height, state.glassType);
+                } else {
+                    const wtFactor = nowFamily === 'door' ? 2.15 : (nowFamily === 'vent' ? 1.15 : (nowFamily === 'fixed' ? 1.65 : 1.95));
+                    state.weight = +(areaSqFt * wtFactor).toFixed(3);
+                }
             }
         }
 
@@ -2728,6 +2845,8 @@
                 state.weight = showerGlassWeight();
             } else if (isSlimType(state.type)) {
                 state.weight = slimGlassWeight();
+            } else if (isArchDoorType(state.type)) {
+                state.weight = archDoorGlassWeight(state.width, state.height, state.glassType);
             } else if (oldW > 0 && oldH > 0 && Number(state.weight) > 0) {
                 state.weight = +(Number(state.weight) * (state.width * state.height) / (oldW * oldH)).toFixed(3);
             }
@@ -2771,12 +2890,29 @@
             return (window.CAD_DB && Array.isArray(CAD_DB.SLIM_SYSTEMS)) ? CAD_DB.SLIM_SYSTEMS : [];
         }
 
+        function isArchDoorType(type) {
+            return type === 'arch_double_door' || type === 'arch_single_door';
+        }
+
+        function archDoorGlassWeight(wMm, hMm, glassType) {
+            const rM = Math.min(wMm / 2, hMm * 0.48) / 1000;
+            const archAreaM2 = (wMm / 1000) * Math.max(0, hMm / 1000 - rM) + 0.5 * Math.PI * rM * rM;
+            return +(archAreaM2 * glassThicknessMm(glassType) * 2.5).toFixed(2);
+        }
+
+        function supportsHandleStyle(type) {
+            const t = String(type || '');
+            return isArchDoorType(t) || (isSlimType(t) && t !== 'slim_partition_fixed' && t !== 'slim_minimal_fixed');
+        }
+
         function defaultSlimSystemFor(type) {
             const map = {
                 slim_partition_swing: 'SMG_16_45',
                 slim_partition_sliding: 'OZONE_LINEA',
                 slim_partition_double: 'GRAYZO_DELTA',
                 slim_partition_fixed: 'SMG_25_45',
+                slim_partition_fix_door_fix: 'SMG_16_45',
+                slim_partition_fix_door: 'SMG_16_45',
                 pt_door_1_1: 'SMG_PT_DOOR',
                 pt_door_1_2: 'SMG_PT_DOOR',
                 sliding_folding_2panel: 'SMG_BI_FOLD',
@@ -2828,6 +2964,23 @@
                 bays = [
                     { kind: 'door', label: 'DOOR', mm: door },
                     { kind: 'fixed', label: 'FIXED', mm: W - door }
+                ];
+            } else if (s.type === 'slim_partition_fix_door_fix') {
+                const maxCenter = Math.max(minDoor, Math.min(W - 2 * SLIM_GLASS_LIMITS.minPanel, sys.maxDoorW));
+                maxDoor = maxCenter;
+                door = Math.round(clampNum(Number(s.mullionWidth) || Math.round(W / 3), minDoor, maxCenter));
+                const leftFix = Math.round((W - door) / 2);
+                const rightFix = W - door - leftFix;
+                bays = [
+                    { kind: 'fixed', label: 'FIXED', mm: leftFix },
+                    { kind: 'door', label: 'DOOR', mm: door, hingedRight: true },
+                    { kind: 'fixed', label: 'FIXED', mm: rightFix }
+                ];
+            } else if (s.type === 'slim_partition_fix_door') {
+                door = Math.round(clampNum(Number(s.mullionWidth) || Math.min(900, Math.round(W * 0.6)), minDoor, maxAllowed));
+                bays = [
+                    { kind: 'fixed', label: 'FIXED', mm: W - door },
+                    { kind: 'door', label: 'DOOR', mm: door, hingedRight: true }
                 ];
             } else if (s.type === 'slim_partition_sliding') {
                 door = Math.round(clampNum(Number(s.mullionWidth) || Math.round(W / 2), minDoor, maxAllowed));
@@ -3183,6 +3336,7 @@
             state.rate = Number(item.rate) || 0;
             state.qty = Math.max(1, parseInt(item.qty, 10) || 1);
             state.flipHorizontal = !!item.flipHorizontal;
+            state.handleStyle = item.handleStyle === 'L' ? 'L' : 'I';
             state.georgianBars = item.georgianBars || (item.type === 'fixed_georgian' ? 'auto' : 'none');
             state.georgianCols = Number(item.georgianCols) || 2;
             state.georgianRows = Number(item.georgianRows) || 3;
@@ -3259,6 +3413,9 @@
             // Flip button & toggle
             const toggleFlipH = document.getElementById('toggleFlipH');
             if (toggleFlipH) toggleFlipH.checked = state.flipHorizontal;
+
+            const hRadio = document.querySelector(`input[name="handleStyle"][value="${state.handleStyle === 'L' ? 'L' : 'I'}"]`);
+            if (hRadio) hRadio.checked = true;
 
             // Display toggles sync to state
             const displayToggleMap = {
@@ -3337,6 +3494,7 @@
                 weight: defaults?.weight || 29.41,
                 qty: defaults?.qty || 1,
                 flipHorizontal: false,
+                handleStyle: defaults?.handleStyle === 'L' ? 'L' : 'I',
                 georgianBars: defaults?.georgianBars || 'none',
                 georgianCols: defaults?.georgianCols || 2,
                 georgianRows: defaults?.georgianRows || 3
@@ -3422,6 +3580,7 @@
             item.weight = state.weight;
             item.qty = state.qty;
             item.flipHorizontal = state.flipHorizontal;
+            item.handleStyle = state.handleStyle === 'L' ? 'L' : 'I';
             item.georgianBars = state.georgianBars;
             item.georgianCols = state.georgianCols;
             item.georgianRows = state.georgianRows;
@@ -3514,6 +3673,7 @@
             state.glassType = p.glassType;
             state.weight = p.weight;
             state.flipHorizontal = false;
+            state.handleStyle = p.handleStyle === 'L' ? 'L' : 'I';
             state.georgianBars = p.georgianBars || (p.type === 'fixed_georgian' ? 'auto' : 'none');
             state.georgianCols = p.georgianCols || 2;
             state.georgianRows = p.georgianRows || 3;
@@ -3555,12 +3715,16 @@
                 'casement_double_fix_open', 'casement_french', 'casement_triple',
                 'fixed_2bay', 'fixed_3bay',
                 'shower_2bay_rod', 'shower_2bay_stepped', 'shower_3bay_hafele',
-                'slim_partition_swing', 'slim_partition_sliding', 'slim_partition_double',
+                'slim_partition_swing', 'slim_partition_sliding', 'slim_partition_double', 'slim_partition_fix_door_fix', 'slim_partition_fix_door',
                 'pt_door_1_1', 'pt_door_1_2', 'telescopic_1fix_1slide'
             ].includes(state.type);
 
             transomGroup.style.display = hasTransom ? 'flex' : 'none';
             mullionGroup.style.display = hasMullion ? 'flex' : 'none';
+
+            // Handle style selector (I-Handle vs L-Handle)
+            const handleGroup = document.getElementById('groupHandleStyle');
+            if (handleGroup) handleGroup.style.display = supportsHandleStyle(state.type) ? 'flex' : 'none';
 
             // Slim partition system selector
             populateSlimSystemSelect();
@@ -3587,9 +3751,11 @@
                     ? 'Door Width (centre panel)'
                     : state.type.startsWith('shower_')
                         ? 'Door Width (27" = 686)'
-                        : state.type === 'slim_partition_swing'
+                        : (state.type === 'slim_partition_swing' || state.type === 'slim_partition_fix_door')
                             ? 'Door Width'
-                            : state.type === 'slim_partition_sliding'
+                            : state.type === 'slim_partition_fix_door_fix'
+                                ? 'Center Door Width'
+                                : state.type === 'slim_partition_sliding'
                                 ? 'Sliding Panel Width'
                                 : state.type === 'slim_partition_double'
                                     ? 'Door Leaf Width'
@@ -3862,7 +4028,7 @@
             // Calculate Scaling & Framing for Drawing (generous margin for 2.5em dimension text)
             const margin = {
                 top: 85,
-                bottom: showTrackPlan ? 235 : 125,
+                bottom: showTrackPlan ? 235 : 140,
                 left: 175,
                 right: 75
             };
@@ -3984,6 +4150,12 @@
                 case 'door_with_transom':
                     drawDoorTransom(plotW, plotH, scale, outerProfileThick, sashProfileThick, profileFillColor, sashFillColor, theme);
                     break;
+                case 'arch_double_door':
+                    drawArchDoubleDoor(plotW, plotH, scale, outerProfileThick, sashProfileThick, profileFillColor, sashFillColor, theme);
+                    break;
+                case 'arch_single_door':
+                    drawArchSingleDoor(plotW, plotH, scale, outerProfileThick, sashProfileThick, profileFillColor, sashFillColor, theme);
+                    break;
                 case 'sliding_3track':
                     drawSlidingWindow(plotW, plotH, scale, outerProfileThick, sashProfileThick, 3, 2, profileFillColor, sashFillColor, theme);
                     break;
@@ -4033,6 +4205,8 @@
                 case 'slim_partition_sliding':
                 case 'slim_partition_double':
                 case 'slim_partition_fixed':
+                case 'slim_partition_fix_door_fix':
+                case 'slim_partition_fix_door':
                 case 'pt_door_1_1':
                 case 'pt_door_1_2':
                 case 'sliding_folding_2panel':
@@ -5517,6 +5691,801 @@
             });
         }
 
+        // 14b. Arched Double Swing Door (AD1 - slim steel/aluminium arch frame with concentric inner arch trim)
+        function drawArchDoubleDoor(w, h, scale, outerT, sashT, frameColor, sashColor, theme) {
+            const cx = w / 2;
+            const rx = w / 2;
+            const ry = Math.min(rx, h * 0.48); // Full semicircle for standard door proportions (h >= w / 0.96)
+            const springY = ry;
+            const isCircular = Math.abs(rx - ry) < 0.5;
+
+            const archOuterT = Math.round(Math.max(5, Math.min(12, 32 * scale)));
+            const threshT = Math.max(4, Math.round(18 * scale));
+            const leafGap = Math.max(2, Math.round(8 * scale));
+            const leafT = Math.round(Math.max(5, Math.min(12, 34 * scale)));
+            const barT = Math.max(2.5, Math.round(18 * scale));
+            const bottomY = h - threshT;
+            const straightH = Math.max(20, bottomY - springY);
+
+            const arcPts = (ecx, ecy, erx, ery, a0, a1, steps = 28) => {
+                const pts = [];
+                const safeRx = Math.max(1, erx);
+                const safeRy = Math.max(1, ery);
+                for (let i = 0; i <= steps; i++) {
+                    const a = a0 + (a1 - a0) * (i / steps);
+                    pts.push({ x: ecx + safeRx * Math.cos(a), y: ecy + safeRy * Math.sin(a) });
+                }
+                return pts;
+            };
+            const ellipseAngleForX = (px, erx) => {
+                const ratio = clampNum((px - cx) / Math.max(1, erx), -1, 1);
+                return Math.PI + Math.acos(-ratio);
+            };
+            const ellipseDxForY = (py, erx, ery) => {
+                const ny = clampNum((springY - py) / Math.max(1, ery), 0, 1);
+                return Math.max(0, erx) * Math.sqrt(Math.max(0, 1 - ny * ny));
+            };
+
+            const hex = String(frameColor || '#111827').replace('#', '');
+            const isDarkFrame = hex.length >= 6
+                ? (parseInt(hex.slice(0, 2), 16) * 0.299 + parseInt(hex.slice(2, 4), 16) * 0.587 + parseInt(hex.slice(4, 6), 16) * 0.114) < 140
+                : true;
+            const subtleHighlight = isDarkFrame ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.22)';
+            const ghhVal = state.height >= 1800 ? 1000 : Math.round(state.height / 2);
+
+            const orx = Math.max(10, rx - archOuterT);
+            const ory = Math.max(10, ry - archOuterT);
+            const irx = Math.max(10, orx - leafT);
+            const iry = Math.max(10, ory - leafT);
+            const leafClearW = Math.max(16, (cx - leafGap / 2 - leafT) - (archOuterT + leafT));
+            const inset = Math.max(barT * 2.6, Math.round(Math.min(115 * scale, leafClearW * 0.24, iry * 0.34)));
+            const arx = Math.max(8, irx - inset);
+            const ary = Math.max(8, iry - inset);
+            const gyB = bottomY - leafT;
+            const botBarY = gyB - inset;
+            const innerArchPeakY = springY - ary;
+            const topBarY = innerArchPeakY + Math.min(inset * 0.85, ary * 0.26);
+
+            const leaves = [
+                { side: -1, num: 1, tag: 'SLAVE DOOR', code: 'S1', xOut: archOuterT, xMeet: cx - leafGap / 2 },
+                { side: 1, num: 2, tag: 'MASTER DOOR', code: 'S2', xOut: w - archOuterT, xMeet: cx + leafGap / 2 }
+            ];
+
+            leaves.forEach(lf => {
+                const isLeft = lf.side === -1;
+                const gxOut = isLeft ? lf.xOut + leafT : lf.xOut - leafT;
+                const gxMeet = isLeft ? lf.xMeet - leafT : lf.xMeet + leafT;
+                const gxMin = Math.min(gxOut, gxMeet);
+                const gxMax = Math.max(gxOut, gxMeet);
+                const gw = gxMax - gxMin;
+
+                const aOut0 = isLeft ? Math.PI : ellipseAngleForX(lf.xMeet, orx);
+                const aOut1 = isLeft ? ellipseAngleForX(lf.xMeet, orx) : Math.PI * 2;
+                const leafOuterPts = [
+                    ...(isLeft ? [{ x: lf.xOut, y: bottomY }, { x: lf.xOut, y: springY }] : [{ x: lf.xMeet, y: bottomY }]),
+                    ...arcPts(cx, springY, orx, ory, aOut0, aOut1, 24),
+                    ...(isLeft ? [{ x: lf.xMeet, y: bottomY }] : [{ x: lf.xOut, y: bottomY }])
+                ];
+
+                const aGlass0 = isLeft ? Math.PI : ellipseAngleForX(gxMeet, irx);
+                const aGlass1 = isLeft ? ellipseAngleForX(gxMeet, irx) : Math.PI * 2;
+                const glassPts = [
+                    ...(isLeft ? [{ x: gxOut, y: gyB }, { x: gxOut, y: springY }] : [{ x: gxMeet, y: gyB }]),
+                    ...arcPts(cx, springY, irx, iry, aGlass0, aGlass1, 24),
+                    ...(isLeft ? [{ x: gxMeet, y: gyB }] : [{ x: gxOut, y: gyB }])
+                ];
+
+                // 1a. Fill leaf sash frame perimeter
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(leafOuterPts[0].x, leafOuterPts[0].y);
+                for (let i = 1; i < leafOuterPts.length; i++) ctx.lineTo(leafOuterPts[i].x, leafOuterPts[i].y);
+                ctx.closePath();
+                ctx.moveTo(glassPts[0].x, glassPts[0].y);
+                for (let i = 1; i < glassPts.length; i++) ctx.lineTo(glassPts[i].x, glassPts[i].y);
+                ctx.closePath();
+                ctx.fillStyle = sashColor;
+                ctx.fill('evenodd');
+                ctx.strokeStyle = theme.frameOutline;
+                ctx.lineWidth = 1.1;
+                ctx.stroke();
+                ctx.restore();
+
+                // 1b. Fill leaf arched glass pane + clipped glare lines
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(glassPts[0].x, glassPts[0].y);
+                for (let i = 1; i < glassPts.length; i++) ctx.lineTo(glassPts[i].x, glassPts[i].y);
+                ctx.closePath();
+                ctx.fillStyle = theme.bg;
+                ctx.fill();
+                ctx.fillStyle = theme.glassFill;
+                ctx.fill();
+                ctx.strokeStyle = theme.glassStroke;
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+
+                if (state.showGlassTint && gw > 30 && straightH > 30) {
+                    ctx.save();
+                    ctx.clip();
+                    ctx.strokeStyle = state.theme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.62)';
+                    ctx.lineWidth = 2.0;
+                    const o1 = Math.min(gw, straightH) * 0.45;
+                    const gyTop = springY - iry;
+                    ctx.beginPath();
+                    ctx.moveTo(gxMin + o1, gyTop); ctx.lineTo(gxMin, gyTop + o1);
+                    ctx.moveTo(gxMin + o1 + 14, gyTop); ctx.lineTo(gxMin, gyTop + o1 + 14);
+                    ctx.moveTo(gxMin + o1 + 120, springY); ctx.lineTo(gxMin, springY + o1 + 120);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                ctx.restore();
+
+                if (cadScene) {
+                    cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: glassPts, closed: true, layer: 'A-GLAZ', fillColor: theme.glassFill, color: theme.glassStroke, strokeWidth: 0.8, meta: { component: 'arch_glass_pane', bayIndex: lf.num } }));
+                    cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: leafOuterPts, closed: true, layer: 'A-SASH', color: theme.frameOutline, strokeWidth: 1.2 }));
+                    cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: glassPts, closed: true, layer: 'A-SASH', color: theme.frameOutline, strokeWidth: 0.9 }));
+                    if (isCircular) {
+                        cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: orx, startAngle: aOut0, endAngle: aOut1, layer: 'A-SASH', color: theme.frameOutline, strokeWidth: 1.3 }));
+                        cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: irx, startAngle: aGlass0, endAngle: aGlass1, layer: 'A-SASH', color: theme.frameOutline, strokeWidth: 0.9 }));
+                    }
+                }
+
+                // 1c. Signature concentric inner arch trim bar + bottom horizontal bar + top horizontal tie bar
+                if (arx > Math.abs(cx - gxMeet) + 4 && ary > 16) {
+                    const halfB = barT / 2;
+                    const innerX = isLeft ? gxOut + inset : gxOut - inset;
+
+                    if (botBarY > springY + halfB && botBarY < gyB - halfB) {
+                        ctx.save();
+                        ctx.fillStyle = sashColor;
+                        ctx.strokeStyle = theme.frameOutline;
+                        ctx.lineWidth = 0.85;
+                        ctx.fillRect(gxMin, botBarY - halfB, gw, barT);
+                        ctx.strokeRect(gxMin, botBarY - halfB, gw, barT);
+                        ctx.restore();
+                        if (cadScene) {
+                            cadScene.addEntity(new CAD_CORE.RectEntity({ x: gxMin, y: botBarY - halfB, w: gw, h: barT, layer: 'A-MULL', fillColor: sashColor, color: theme.frameOutline, strokeWidth: 0.9 }));
+                        }
+                    }
+
+                    const innerOuterR = [arx + halfB, ary + halfB];
+                    const innerInnerR = [Math.max(2, arx - halfB), Math.max(2, ary - halfB)];
+                    const aBandOut0 = isLeft ? Math.PI : ellipseAngleForX(gxMeet, innerOuterR[0]);
+                    const aBandOut1 = isLeft ? ellipseAngleForX(gxMeet, innerOuterR[0]) : Math.PI * 2;
+                    const aBandIn0 = isLeft ? Math.PI : ellipseAngleForX(gxMeet, innerInnerR[0]);
+                    const aBandIn1 = isLeft ? ellipseAngleForX(gxMeet, innerInnerR[0]) : Math.PI * 2;
+                    const aIn0 = isLeft ? Math.PI : ellipseAngleForX(gxMeet, arx);
+                    const aIn1 = isLeft ? ellipseAngleForX(gxMeet, arx) : Math.PI * 2;
+
+                    const outerEdgePts = [
+                        ...(isLeft ? [{ x: innerX - halfB, y: gyB }, { x: innerX - halfB, y: springY }] : []),
+                        ...arcPts(cx, springY, innerOuterR[0], innerOuterR[1], aBandOut0, aBandOut1, 22),
+                        ...(!isLeft ? [{ x: innerX + halfB, y: gyB }] : [])
+                    ];
+                    const innerEdgePts = [
+                        ...(isLeft ? [{ x: innerX + halfB, y: gyB }, { x: innerX + halfB, y: springY }] : []),
+                        ...arcPts(cx, springY, innerInnerR[0], innerInnerR[1], aBandIn0, aBandIn1, 22),
+                        ...(!isLeft ? [{ x: innerX - halfB, y: gyB }] : [])
+                    ];
+                    const stripPts = [...outerEdgePts, ...innerEdgePts.reverse()];
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(stripPts[0].x, stripPts[0].y);
+                    for (let i = 1; i < stripPts.length; i++) ctx.lineTo(stripPts[i].x, stripPts[i].y);
+                    ctx.closePath();
+                    ctx.fillStyle = sashColor;
+                    ctx.fill();
+                    ctx.strokeStyle = theme.frameOutline;
+                    ctx.lineWidth = 0.85;
+                    ctx.stroke();
+                    ctx.restore();
+
+                    if (cadScene) {
+                        cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: stripPts, closed: true, layer: 'A-MULL', fillColor: sashColor, color: theme.frameOutline, strokeWidth: 0.9, meta: { component: 'inner_arch_bar' } }));
+                        if (isCircular) {
+                            cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: arx, startAngle: aIn0, endAngle: aIn1, layer: 'A-MULL', color: subtleHighlight, strokeWidth: 0.7 }));
+                        }
+                    }
+
+                    if (topBarY < springY - 6 && topBarY > springY - ary + halfB) {
+                        const dxTie = ellipseDxForY(topBarY, innerInnerR[0], innerInnerR[1]);
+                        const txInner = isLeft ? (cx - dxTie) : (cx + dxTie);
+                        const txMin = Math.min(gxMeet, txInner);
+                        const txW = Math.abs(gxMeet - txInner);
+                        if (txW > 6) {
+                            ctx.save();
+                            ctx.fillStyle = sashColor;
+                            ctx.strokeStyle = theme.frameOutline;
+                            ctx.lineWidth = 0.85;
+                            ctx.fillRect(txMin, topBarY - halfB, txW, barT);
+                            ctx.strokeRect(txMin, topBarY - halfB, txW, barT);
+                            ctx.restore();
+                            if (cadScene) {
+                                cadScene.addEntity(new CAD_CORE.RectEntity({ x: txMin, y: topBarY - halfB, w: txW, h: barT, layer: 'A-MULL', fillColor: sashColor, color: theme.frameOutline, strokeWidth: 0.9 }));
+                            }
+                        }
+                    }
+                }
+
+                // 1d. Dashed swing indicator lines converging at handle height
+                if (state.showSwingTriangles && gw > 24 && straightH > 40) {
+                    const swingColor = state.theme === 'dark' ? '#60a5fa' : (state.theme === 'blueprint' ? '#ffffff' : '#0284c7');
+                    const apexY = Math.round(clampNum(h - 1000 * scale, springY + 30, gyB - 30));
+                    ctx.save();
+                    ctx.setLineDash([5, 4]);
+                    ctx.strokeStyle = swingColor;
+                    ctx.lineWidth = 1.1;
+                    ctx.beginPath();
+                    ctx.moveTo(gxOut, springY);
+                    ctx.lineTo(gxMeet, apexY);
+                    ctx.lineTo(gxOut, gyB);
+                    ctx.stroke();
+                    ctx.restore();
+                    if (cadScene) {
+                        cadScene.addEntity(new CAD_CORE.LineEntity({ x1: gxOut, y1: springY, x2: gxMeet, y2: apexY, layer: 'A-ANNO-SYMB', color: swingColor, strokeWidth: 1.1, lineType: 'DASHED' }));
+                        cadScene.addEntity(new CAD_CORE.LineEntity({ x1: gxOut, y1: gyB, x2: gxMeet, y2: apexY, layer: 'A-ANNO-SYMB', color: swingColor, strokeWidth: 1.1, lineType: 'DASHED' }));
+                    }
+                }
+
+                // 1e. Glass index badge, leaf label, corner code & GHH (kept clear of handle height on shorter doors)
+                const handleYPos = Math.round(clampNum(h - 1000 * scale, springY + 55, bottomY - inset - 45));
+                const glassCenterX = Math.round((gxMin + gxMax) / 2);
+                const cornerY = Math.round(springY + 14);
+                const numY = Math.min(Math.round(springY + (gyB - springY) * 0.28), Math.max(cornerY + 34, handleYPos - 58));
+                const tagY = Math.max(Math.round(springY + (gyB - springY) * 0.60), handleYPos + 54);
+                const itemScale = state.itemTextScale || 1.0;
+
+                if (state.showHardwareTags && gw >= 48) {
+                    drawSlimTextLabel(lf.code, glassCenterX, cornerY, '700 10px "JetBrains Mono", monospace', theme.tagText, theme.tagBg, theme.tagBorder);
+                }
+                if (state.showGlassNumbers && gw >= 36) {
+                    const br = Math.max(12, Math.min(20, Math.round(gw * 0.11)));
+                    ctx.save();
+                    if (state.flipHorizontal) {
+                        ctx.translate(glassCenterX, numY);
+                        ctx.scale(-1, 1);
+                        ctx.translate(-glassCenterX, -numY);
+                    }
+                    ctx.fillStyle = theme.tagBg;
+                    ctx.strokeStyle = theme.tagBorder;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.arc(glassCenterX, numY, br, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = theme.tagText;
+                    ctx.font = `800 ${Math.round(br * 1.1 * itemScale)}px "JetBrains Mono", monospace`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(String(lf.num), glassCenterX, numY + 0.5);
+                    ctx.restore();
+                    if (cadScene) {
+                        cadScene.addEntity(new CAD_CORE.CircleEntity({ cx: glassCenterX, cy: numY, r: br, layer: 'A-ANNO-TEXT', fillColor: theme.tagBg, color: theme.tagBorder, strokeWidth: 1.4 }));
+                        cadScene.addEntity(new CAD_CORE.TextEntity({ x: glassCenterX, y: numY, text: String(lf.num), height: Math.round(br * 1.1), layer: 'A-ANNO-TEXT', color: theme.tagText }));
+                    }
+                }
+                if (state.showHardwareTags && gw >= 64) {
+                    const fs = Math.max(9, Math.min(13, Math.round(gw * 0.08 * itemScale)));
+                    drawSlimTextLabel(lf.tag, glassCenterX, tagY, `800 ${fs}px "JetBrains Mono", monospace`, theme.tagText, theme.tagBg, theme.tagBorder);
+                    if (straightH > 140 && lf.num === 2) {
+                        drawSlimTextLabel(`GHH = ${ghhVal}`, glassCenterX, tagY + 22, '700 9px "JetBrains Mono", monospace', theme.tagText, theme.tagBg, theme.tagBorder);
+                    }
+                }
+
+                // 1f. Hinges on straight outer jamb
+                const hingeW = Math.max(4, Math.round(14 * scale));
+                const hingeH = Math.max(12, Math.round(70 * scale));
+                const hx = isLeft ? lf.xOut - 1 : lf.xOut - hingeW + 1;
+                const hingeYs = straightH > 320
+                    ? [springY + Math.round(straightH * 0.08), springY + Math.round(straightH * 0.5), bottomY - Math.round(straightH * 0.12) - hingeH]
+                    : [springY + Math.round(straightH * 0.12), bottomY - Math.round(straightH * 0.12) - hingeH];
+                ctx.save();
+                ctx.fillStyle = theme.tagBorder;
+                ctx.strokeStyle = theme.frameOutline;
+                ctx.lineWidth = 0.8;
+                hingeYs.forEach(hy => {
+                    ctx.fillRect(hx, hy, hingeW, hingeH);
+                    ctx.strokeRect(hx, hy, hingeW, hingeH);
+                    if (cadScene) {
+                        cadScene.addEntity(new CAD_CORE.RectEntity({ x: hx, y: hy, w: hingeW, h: hingeH, layer: 'A-HRDW', fillColor: theme.tagBorder, color: theme.frameOutline, strokeWidth: 0.8 }));
+                    }
+                });
+                ctx.restore();
+            });
+
+            // 2. Outer arched frame ring + bottom threshold
+            const outerFramePts = [
+                { x: 0, y: h },
+                { x: 0, y: springY },
+                ...arcPts(cx, springY, rx, ry, Math.PI, Math.PI * 2, 44),
+                { x: w, y: h }
+            ];
+            const innerFramePts = [
+                { x: archOuterT, y: bottomY },
+                { x: archOuterT, y: springY },
+                ...arcPts(cx, springY, orx, ory, Math.PI, Math.PI * 2, 44),
+                { x: w - archOuterT, y: bottomY }
+            ];
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(outerFramePts[0].x, outerFramePts[0].y);
+            for (let i = 1; i < outerFramePts.length; i++) ctx.lineTo(outerFramePts[i].x, outerFramePts[i].y);
+            ctx.closePath();
+            ctx.moveTo(innerFramePts[0].x, innerFramePts[0].y);
+            for (let i = 1; i < innerFramePts.length; i++) ctx.lineTo(innerFramePts[i].x, innerFramePts[i].y);
+            ctx.closePath();
+            ctx.fillStyle = frameColor;
+            ctx.fill('evenodd');
+            ctx.strokeStyle = theme.frameOutline;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Centerline architectural crease along outer frame
+            ctx.beginPath();
+            ctx.moveTo(archOuterT * 0.5, bottomY);
+            ctx.lineTo(archOuterT * 0.5, springY);
+            arcPts(cx, springY, rx - archOuterT * 0.5, ry - archOuterT * 0.5, Math.PI, Math.PI * 2, 44).forEach(pt => ctx.lineTo(pt.x, pt.y));
+            ctx.lineTo(w - archOuterT * 0.5, bottomY);
+            ctx.strokeStyle = subtleHighlight;
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+            ctx.restore();
+
+            // Bottom threshold bar
+            ctx.save();
+            ctx.fillStyle = frameColor;
+            ctx.strokeStyle = theme.frameOutline;
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(0, bottomY, w, threshT);
+            ctx.strokeRect(0, bottomY, w, threshT);
+            ctx.restore();
+
+            if (cadScene) {
+                cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: outerFramePts, closed: true, layer: 'A-FRAM', color: theme.frameOutline, strokeWidth: 1.5, meta: { component: 'arch_outer_frame' } }));
+                cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: innerFramePts, closed: true, layer: 'A-FRAM', color: theme.frameOutline, strokeWidth: 1.0 }));
+                if (isCircular) {
+                    cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: rx, startAngle: Math.PI, endAngle: Math.PI * 2, layer: 'A-FRAM', color: theme.frameOutline, strokeWidth: 1.5 }));
+                    cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: orx, startAngle: Math.PI, endAngle: Math.PI * 2, layer: 'A-FRAM', color: theme.frameOutline, strokeWidth: 1.0 }));
+                }
+                cadScene.addEntity(new CAD_CORE.RectEntity({ x: 0, y: bottomY, w, h: threshT, layer: 'A-FRAM', fillColor: frameColor, color: theme.frameOutline, strokeWidth: 1.2 }));
+            }
+
+            // 3. Statement dual pull handles (I-Handle stone-accent pull bars OR L-Handle lever pulls)
+            const handleY = Math.round(clampNum(h - 1000 * scale, springY + 55, bottomY - inset - 45));
+            if (state.handleStyle === 'L') {
+                drawSlimPullHandle(archOuterT + leafT, springY, (cx - leafGap / 2 - leafT) - (archOuterT + leafT), bottomY - leafT - springY, true, scale, theme, { handleStyle: 'L', centerY: handleY });
+                drawSlimPullHandle(cx + leafGap / 2 + leafT, springY, (w - archOuterT - leafT) - (cx + leafGap / 2 + leafT), bottomY - leafT - springY, false, scale, theme, { handleStyle: 'L', centerY: handleY });
+            } else {
+                const gripW = Math.max(7, Math.round(28 * scale));
+                const gripH = Math.max(46, Math.min(straightH * 0.36, Math.round(320 * scale)));
+                const brkW = Math.max(11, Math.round(40 * scale));
+                const brkH = Math.max(16, Math.round(gripH * 0.56));
+                const offFromCenter = Math.max(gripW * 0.72, leafGap * 0.5 + leafT * 0.45);
+                const gripFill = state.theme === 'print' ? '#e7e5e4' : '#d6d3d1';
+                const brkFill = '#111827';
+
+                [-1, 1].forEach(side => {
+                    const bx = cx + side * offFromCenter;
+                    const brkX = side === -1 ? bx - brkW * 0.78 : bx - brkW * 0.22;
+                    const brkY = handleY - brkH / 2;
+                    const gx = bx - gripW / 2;
+                    const gy = handleY - gripH / 2;
+
+                    ctx.save();
+                    ctx.fillStyle = brkFill;
+                    ctx.strokeStyle = theme.frameOutline;
+                    ctx.lineWidth = 0.9;
+                    ctx.fillRect(brkX, brkY, brkW, brkH);
+                    ctx.strokeRect(brkX, brkY, brkW, brkH);
+
+                    ctx.fillStyle = gripFill;
+                    ctx.strokeStyle = theme.frameOutline;
+                    ctx.lineWidth = 1.0;
+                    ctx.beginPath();
+                    ctx.roundRect(gx, gy, gripW, gripH, 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(120,113,108,0.45)';
+                    ctx.lineWidth = 0.7;
+                    ctx.beginPath();
+                    ctx.moveTo(gx + gripW * 0.2, gy + gripH * 0.28);
+                    ctx.lineTo(gx + gripW * 0.8, gy + gripH * 0.42);
+                    ctx.moveTo(gx + gripW * 0.15, gy + gripH * 0.68);
+                    ctx.lineTo(gx + gripW * 0.85, gy + gripH * 0.76);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    if (cadScene) {
+                        cadScene.addEntity(new CAD_CORE.RectEntity({ x: brkX, y: brkY, w: brkW, h: brkH, layer: 'A-HRDW', fillColor: brkFill, color: theme.frameOutline, strokeWidth: 0.9 }));
+                        cadScene.addEntity(new CAD_CORE.RectEntity({ x: gx, y: gy, w: gripW, h: gripH, layer: 'A-HRDW', fillColor: gripFill, color: theme.frameOutline, strokeWidth: 1.0 }));
+                    }
+                });
+            }
+        }
+
+        // 14c. Arched Single Swing Door (AS1 - single leaf matching AD1 with symmetrical concentric inner arch trim)
+        function drawArchSingleDoor(w, h, scale, outerT, sashT, frameColor, sashColor, theme) {
+            const cx = w / 2;
+            const rx = w / 2;
+            const ry = Math.min(rx, h * 0.48); // Full semicircle for standard door proportions (h >= w / 0.96)
+            const springY = ry;
+            const isCircular = Math.abs(rx - ry) < 0.5;
+
+            const archOuterT = Math.round(Math.max(5, Math.min(12, 32 * scale)));
+            const threshT = Math.max(4, Math.round(18 * scale));
+            const leafT = Math.round(Math.max(5, Math.min(12, 34 * scale)));
+            const barT = Math.max(2.5, Math.round(18 * scale));
+            const bottomY = h - threshT;
+            const straightH = Math.max(20, bottomY - springY);
+
+            const arcPts = (ecx, ecy, erx, ery, a0, a1, steps = 36) => {
+                const pts = [];
+                const safeRx = Math.max(1, erx);
+                const safeRy = Math.max(1, ery);
+                for (let i = 0; i <= steps; i++) {
+                    const a = a0 + (a1 - a0) * (i / steps);
+                    pts.push({ x: ecx + safeRx * Math.cos(a), y: ecy + safeRy * Math.sin(a) });
+                }
+                return pts;
+            };
+            const ellipseDxForY = (py, erx, ery) => {
+                const ny = clampNum((springY - py) / Math.max(1, ery), 0, 1);
+                return Math.max(0, erx) * Math.sqrt(Math.max(0, 1 - ny * ny));
+            };
+
+            const hex = String(frameColor || '#111827').replace('#', '');
+            const isDarkFrame = hex.length >= 6
+                ? (parseInt(hex.slice(0, 2), 16) * 0.299 + parseInt(hex.slice(2, 4), 16) * 0.587 + parseInt(hex.slice(4, 6), 16) * 0.114) < 140
+                : true;
+            const subtleHighlight = isDarkFrame ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.22)';
+            const ghhVal = state.height >= 1800 ? 1000 : Math.round(state.height / 2);
+
+            const lx0 = archOuterT;
+            const lx1 = w - archOuterT;
+            const orx = Math.max(10, rx - archOuterT);
+            const ory = Math.max(10, ry - archOuterT);
+            const gx0 = lx0 + leafT;
+            const gx1 = lx1 - leafT;
+            const gw = Math.max(10, gx1 - gx0);
+            const gyB = bottomY - leafT;
+            const irx = Math.max(10, orx - leafT);
+            const iry = Math.max(10, ory - leafT);
+            const inset = Math.max(barT * 2.6, Math.round(Math.min(115 * scale, gw * 0.16, iry * 0.34)));
+            const arx = Math.max(8, irx - inset);
+            const ary = Math.max(8, iry - inset);
+            const botBarY = gyB - inset;
+            const topBarY = (springY - ary) + Math.min(inset * 0.85, ary * 0.26);
+            const handleY = Math.round(clampNum(h - 1000 * scale, springY + 55, bottomY - inset - 45));
+
+            // 1a. Single full-arch leaf sash frame perimeter
+            const leafOuterPts = [
+                { x: lx0, y: bottomY },
+                { x: lx0, y: springY },
+                ...arcPts(cx, springY, orx, ory, Math.PI, Math.PI * 2, 40),
+                { x: lx1, y: bottomY }
+            ];
+            const glassPts = [
+                { x: gx0, y: gyB },
+                { x: gx0, y: springY },
+                ...arcPts(cx, springY, irx, iry, Math.PI, Math.PI * 2, 40),
+                { x: gx1, y: gyB }
+            ];
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(leafOuterPts[0].x, leafOuterPts[0].y);
+            for (let i = 1; i < leafOuterPts.length; i++) ctx.lineTo(leafOuterPts[i].x, leafOuterPts[i].y);
+            ctx.closePath();
+            ctx.moveTo(glassPts[0].x, glassPts[0].y);
+            for (let i = 1; i < glassPts.length; i++) ctx.lineTo(glassPts[i].x, glassPts[i].y);
+            ctx.closePath();
+            ctx.fillStyle = sashColor;
+            ctx.fill('evenodd');
+            ctx.strokeStyle = theme.frameOutline;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            ctx.restore();
+
+            // 1b. Single leaf arched glass fill + clipped glare lines
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(glassPts[0].x, glassPts[0].y);
+            for (let i = 1; i < glassPts.length; i++) ctx.lineTo(glassPts[i].x, glassPts[i].y);
+            ctx.closePath();
+            ctx.fillStyle = theme.bg;
+            ctx.fill();
+            ctx.fillStyle = theme.glassFill;
+            ctx.fill();
+            ctx.strokeStyle = theme.glassStroke;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+
+            if (state.showGlassTint && gw > 30 && straightH > 30) {
+                ctx.save();
+                ctx.clip();
+                ctx.strokeStyle = state.theme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.62)';
+                ctx.lineWidth = 2.0;
+                const o1 = Math.min(gw, straightH) * 0.45;
+                const gyTop = springY - iry;
+                ctx.beginPath();
+                ctx.moveTo(gx0 + o1, gyTop); ctx.lineTo(gx0, gyTop + o1);
+                ctx.moveTo(gx0 + o1 + 14, gyTop); ctx.lineTo(gx0, gyTop + o1 + 14);
+                ctx.moveTo(gx0 + o1 + 120, springY); ctx.lineTo(gx0, springY + o1 + 120);
+                ctx.stroke();
+                ctx.restore();
+            }
+            ctx.restore();
+
+            if (cadScene) {
+                cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: glassPts, closed: true, layer: 'A-GLAZ', fillColor: theme.glassFill, color: theme.glassStroke, strokeWidth: 0.8, meta: { component: 'arch_glass_pane', bayIndex: 1 } }));
+                cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: leafOuterPts, closed: true, layer: 'A-SASH', color: theme.frameOutline, strokeWidth: 1.2 }));
+                cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: glassPts, closed: true, layer: 'A-SASH', color: theme.frameOutline, strokeWidth: 0.9 }));
+                if (isCircular) {
+                    cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: orx, startAngle: Math.PI, endAngle: Math.PI * 2, layer: 'A-SASH', color: theme.frameOutline, strokeWidth: 1.3 }));
+                    cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: irx, startAngle: Math.PI, endAngle: Math.PI * 2, layer: 'A-SASH', color: theme.frameOutline, strokeWidth: 0.9 }));
+                }
+            }
+
+            // 1c. Symmetrical concentric inner arch trim bar + bottom horizontal bar + top horizontal tie bar
+            if (arx > 16 && ary > 16) {
+                const halfB = barT / 2;
+                const innerLeftX = gx0 + inset;
+                const innerRightX = gx1 - inset;
+
+                if (botBarY > springY + halfB && botBarY < gyB - halfB) {
+                    ctx.save();
+                    ctx.fillStyle = sashColor;
+                    ctx.strokeStyle = theme.frameOutline;
+                    ctx.lineWidth = 0.85;
+                    ctx.fillRect(gx0, botBarY - halfB, gw, barT);
+                    ctx.strokeRect(gx0, botBarY - halfB, gw, barT);
+                    ctx.restore();
+                    if (cadScene) {
+                        cadScene.addEntity(new CAD_CORE.RectEntity({ x: gx0, y: botBarY - halfB, w: gw, h: barT, layer: 'A-MULL', fillColor: sashColor, color: theme.frameOutline, strokeWidth: 0.9 }));
+                    }
+                }
+
+                const outerEdgePts = [
+                    { x: innerLeftX - halfB, y: gyB },
+                    { x: innerLeftX - halfB, y: springY },
+                    ...arcPts(cx, springY, arx + halfB, ary + halfB, Math.PI, Math.PI * 2, 40),
+                    { x: innerRightX + halfB, y: gyB }
+                ];
+                const innerEdgePts = [
+                    { x: innerLeftX + halfB, y: gyB },
+                    { x: innerLeftX + halfB, y: springY },
+                    ...arcPts(cx, springY, Math.max(2, arx - halfB), Math.max(2, ary - halfB), Math.PI, Math.PI * 2, 40),
+                    { x: innerRightX - halfB, y: gyB }
+                ];
+                const stripPts = [...outerEdgePts, ...innerEdgePts.reverse()];
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(stripPts[0].x, stripPts[0].y);
+                for (let i = 1; i < stripPts.length; i++) ctx.lineTo(stripPts[i].x, stripPts[i].y);
+                ctx.closePath();
+                ctx.fillStyle = sashColor;
+                ctx.fill();
+                ctx.strokeStyle = theme.frameOutline;
+                ctx.lineWidth = 0.85;
+                ctx.stroke();
+                ctx.restore();
+
+                if (cadScene) {
+                    cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: stripPts, closed: true, layer: 'A-MULL', fillColor: sashColor, color: theme.frameOutline, strokeWidth: 0.9, meta: { component: 'inner_arch_bar' } }));
+                    if (isCircular) {
+                        cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: arx, startAngle: Math.PI, endAngle: Math.PI * 2, layer: 'A-MULL', color: subtleHighlight, strokeWidth: 0.7 }));
+                    }
+                }
+
+                if (topBarY < springY - 6 && topBarY > springY - ary + halfB) {
+                    const dxTie = ellipseDxForY(topBarY, Math.max(2, arx - halfB), Math.max(2, ary - halfB));
+                    const txW = dxTie * 2;
+                    if (txW > 12) {
+                        ctx.save();
+                        ctx.fillStyle = sashColor;
+                        ctx.strokeStyle = theme.frameOutline;
+                        ctx.lineWidth = 0.85;
+                        ctx.fillRect(cx - dxTie, topBarY - halfB, txW, barT);
+                        ctx.strokeRect(cx - dxTie, topBarY - halfB, txW, barT);
+                        ctx.restore();
+                        if (cadScene) {
+                            cadScene.addEntity(new CAD_CORE.RectEntity({ x: cx - dxTie, y: topBarY - halfB, w: txW, h: barT, layer: 'A-MULL', fillColor: sashColor, color: theme.frameOutline, strokeWidth: 0.9 }));
+                        }
+                    }
+                }
+            }
+
+            // 1d. Dashed swing indicator lines (hinged left, converging at right lock handle)
+            if (state.showSwingTriangles && gw > 24 && straightH > 40) {
+                const swingColor = state.theme === 'dark' ? '#60a5fa' : (state.theme === 'blueprint' ? '#ffffff' : '#0284c7');
+                ctx.save();
+                ctx.setLineDash([5, 4]);
+                ctx.strokeStyle = swingColor;
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.moveTo(gx0, springY);
+                ctx.lineTo(gx1, handleY);
+                ctx.lineTo(gx0, gyB);
+                ctx.stroke();
+                ctx.restore();
+                if (cadScene) {
+                    cadScene.addEntity(new CAD_CORE.LineEntity({ x1: gx0, y1: springY, x2: gx1, y2: handleY, layer: 'A-ANNO-SYMB', color: swingColor, strokeWidth: 1.1, lineType: 'DASHED' }));
+                    cadScene.addEntity(new CAD_CORE.LineEntity({ x1: gx0, y1: gyB, x2: gx1, y2: handleY, layer: 'A-ANNO-SYMB', color: swingColor, strokeWidth: 1.1, lineType: 'DASHED' }));
+                }
+            }
+
+            // 1e. Corner code, glass badge, DOOR tag & GHH (kept clear of handle height)
+            const cornerY = Math.round(springY + 14);
+            const numY = Math.min(Math.round(springY + (gyB - springY) * 0.28), Math.max(cornerY + 34, handleY - 58));
+            const tagY = Math.max(Math.round(springY + (gyB - springY) * 0.60), handleY + 54);
+            const itemScale = state.itemTextScale || 1.0;
+
+            if (state.showHardwareTags && gw >= 48) {
+                drawSlimTextLabel('S1', Math.round(cx), cornerY, '700 10px "JetBrains Mono", monospace', theme.tagText, theme.tagBg, theme.tagBorder);
+            }
+            if (state.showGlassNumbers && gw >= 36) {
+                const br = Math.max(12, Math.min(20, Math.round(gw * 0.08)));
+                ctx.save();
+                if (state.flipHorizontal) {
+                    ctx.translate(Math.round(cx), numY);
+                    ctx.scale(-1, 1);
+                    ctx.translate(-Math.round(cx), -numY);
+                }
+                ctx.fillStyle = theme.tagBg;
+                ctx.strokeStyle = theme.tagBorder;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(Math.round(cx), numY, br, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = theme.tagText;
+                ctx.font = `800 ${Math.round(br * 1.1 * itemScale)}px "JetBrains Mono", monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('1', Math.round(cx), numY + 0.5);
+                ctx.restore();
+                if (cadScene) {
+                    cadScene.addEntity(new CAD_CORE.CircleEntity({ cx: Math.round(cx), cy: numY, r: br, layer: 'A-ANNO-TEXT', fillColor: theme.tagBg, color: theme.tagBorder, strokeWidth: 1.4 }));
+                    cadScene.addEntity(new CAD_CORE.TextEntity({ x: Math.round(cx), y: numY, text: '1', height: Math.round(br * 1.1), layer: 'A-ANNO-TEXT', color: theme.tagText }));
+                }
+            }
+            if (state.showHardwareTags && gw >= 64) {
+                const fs = Math.max(10, Math.min(15, Math.round(gw * 0.065 * itemScale)));
+                drawSlimTextLabel('DOOR', Math.round(cx), tagY, `800 ${fs}px "JetBrains Mono", monospace`, theme.tagText, theme.tagBg, theme.tagBorder);
+                if (straightH > 140) {
+                    drawSlimTextLabel(`GHH = ${ghhVal}`, Math.round(cx), tagY + 24, '700 9.5px "JetBrains Mono", monospace', theme.tagText, theme.tagBg, theme.tagBorder);
+                }
+            }
+
+            // 1f. Hinges on straight left outer jamb
+            const hingeW = Math.max(4, Math.round(14 * scale));
+            const hingeH = Math.max(12, Math.round(70 * scale));
+            const hx = lx0 - 1;
+            const hingeYs = straightH > 320
+                ? [springY + Math.round(straightH * 0.08), springY + Math.round(straightH * 0.5), bottomY - Math.round(straightH * 0.12) - hingeH]
+                : [springY + Math.round(straightH * 0.12), bottomY - Math.round(straightH * 0.12) - hingeH];
+            ctx.save();
+            ctx.fillStyle = theme.tagBorder;
+            ctx.strokeStyle = theme.frameOutline;
+            ctx.lineWidth = 0.8;
+            hingeYs.forEach(hy => {
+                ctx.fillRect(hx, hy, hingeW, hingeH);
+                ctx.strokeRect(hx, hy, hingeW, hingeH);
+                if (cadScene) {
+                    cadScene.addEntity(new CAD_CORE.RectEntity({ x: hx, y: hy, w: hingeW, h: hingeH, layer: 'A-HRDW', fillColor: theme.tagBorder, color: theme.frameOutline, strokeWidth: 0.8 }));
+                }
+            });
+            ctx.restore();
+
+            // 2. Outer arched frame ring + bottom threshold
+            const outerFramePts = [
+                { x: 0, y: h },
+                { x: 0, y: springY },
+                ...arcPts(cx, springY, rx, ry, Math.PI, Math.PI * 2, 44),
+                { x: w, y: h }
+            ];
+            const innerFramePts = [
+                { x: archOuterT, y: bottomY },
+                { x: archOuterT, y: springY },
+                ...arcPts(cx, springY, orx, ory, Math.PI, Math.PI * 2, 44),
+                { x: w - archOuterT, y: bottomY }
+            ];
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(outerFramePts[0].x, outerFramePts[0].y);
+            for (let i = 1; i < outerFramePts.length; i++) ctx.lineTo(outerFramePts[i].x, outerFramePts[i].y);
+            ctx.closePath();
+            ctx.moveTo(innerFramePts[0].x, innerFramePts[0].y);
+            for (let i = 1; i < innerFramePts.length; i++) ctx.lineTo(innerFramePts[i].x, innerFramePts[i].y);
+            ctx.closePath();
+            ctx.fillStyle = frameColor;
+            ctx.fill('evenodd');
+            ctx.strokeStyle = theme.frameOutline;
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(archOuterT * 0.5, bottomY);
+            ctx.lineTo(archOuterT * 0.5, springY);
+            arcPts(cx, springY, rx - archOuterT * 0.5, ry - archOuterT * 0.5, Math.PI, Math.PI * 2, 44).forEach(pt => ctx.lineTo(pt.x, pt.y));
+            ctx.lineTo(w - archOuterT * 0.5, bottomY);
+            ctx.strokeStyle = subtleHighlight;
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.fillStyle = frameColor;
+            ctx.strokeStyle = theme.frameOutline;
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(0, bottomY, w, threshT);
+            ctx.strokeRect(0, bottomY, w, threshT);
+            ctx.restore();
+
+            if (cadScene) {
+                cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: outerFramePts, closed: true, layer: 'A-FRAM', color: theme.frameOutline, strokeWidth: 1.5, meta: { component: 'arch_outer_frame' } }));
+                cadScene.addEntity(new CAD_CORE.PolylineEntity({ vertices: innerFramePts, closed: true, layer: 'A-FRAM', color: theme.frameOutline, strokeWidth: 1.0 }));
+                if (isCircular) {
+                    cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: rx, startAngle: Math.PI, endAngle: Math.PI * 2, layer: 'A-FRAM', color: theme.frameOutline, strokeWidth: 1.5 }));
+                    cadScene.addEntity(new CAD_CORE.ArcEntity({ cx, cy: springY, r: orx, startAngle: Math.PI, endAngle: Math.PI * 2, layer: 'A-FRAM', color: theme.frameOutline, strokeWidth: 1.0 }));
+                }
+                cadScene.addEntity(new CAD_CORE.RectEntity({ x: 0, y: bottomY, w, h: threshT, layer: 'A-FRAM', fillColor: frameColor, color: theme.frameOutline, strokeWidth: 1.2 }));
+            }
+
+            // 3. Statement pull handle on right lock stile (I-Handle stone-accent pull bar OR L-Handle inward lever)
+            if (state.handleStyle === 'L') {
+                drawSlimPullHandle(gx0, springY, gw, gyB - springY, true, scale, theme, { handleStyle: 'L', centerY: handleY });
+            } else {
+                const gripW = Math.max(7, Math.round(28 * scale));
+                const gripH = Math.max(46, Math.min(straightH * 0.36, Math.round(320 * scale)));
+                const brkW = Math.max(11, Math.round(40 * scale));
+                const brkH = Math.max(16, Math.round(gripH * 0.56));
+                const bx = lx1 - Math.max(gripW * 0.72, leafT * 0.55);
+                const brkX = bx - brkW * 0.78;
+                const brkY = handleY - brkH / 2;
+                const gx = bx - gripW / 2;
+                const gy = handleY - gripH / 2;
+                const gripFill = state.theme === 'print' ? '#e7e5e4' : '#d6d3d1';
+                const brkFill = '#111827';
+
+                ctx.save();
+                ctx.fillStyle = brkFill;
+                ctx.strokeStyle = theme.frameOutline;
+                ctx.lineWidth = 0.9;
+                ctx.fillRect(brkX, brkY, brkW, brkH);
+                ctx.strokeRect(brkX, brkY, brkW, brkH);
+
+                ctx.fillStyle = gripFill;
+                ctx.strokeStyle = theme.frameOutline;
+                ctx.lineWidth = 1.0;
+                ctx.beginPath();
+                ctx.roundRect(gx, gy, gripW, gripH, 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(120,113,108,0.45)';
+                ctx.lineWidth = 0.7;
+                ctx.beginPath();
+                ctx.moveTo(gx + gripW * 0.2, gy + gripH * 0.28);
+                ctx.lineTo(gx + gripW * 0.8, gy + gripH * 0.42);
+                ctx.moveTo(gx + gripW * 0.15, gy + gripH * 0.68);
+                ctx.lineTo(gx + gripW * 0.85, gy + gripH * 0.76);
+                ctx.stroke();
+                ctx.restore();
+
+                if (cadScene) {
+                    cadScene.addEntity(new CAD_CORE.RectEntity({ x: brkX, y: brkY, w: brkW, h: brkH, layer: 'A-HRDW', fillColor: brkFill, color: theme.frameOutline, strokeWidth: 0.9 }));
+                    cadScene.addEntity(new CAD_CORE.RectEntity({ x: gx, y: gy, w: gripW, h: gripH, layer: 'A-HRDW', fillColor: gripFill, color: theme.frameOutline, strokeWidth: 1.0 }));
+                }
+            }
+        }
+
         // 15. Sliding Window (2-Track or 3-Track)
         function drawSlidingWindow(w, h, scale, outerT, sashT, tracks, sashes, frameColor, sashColor, theme) {
             drawProfileRect(0, 0, w, h, outerT, frameColor, theme.frameOutline, theme.innerLine);
@@ -6136,13 +7105,61 @@
             ], theme);
         }
 
-        // Vertical pull handle for slim framed doors (SP-HL-05 / SGH-55 style).
-        function drawSlimPullHandle(px, py, pw, ph, atRight, scale, theme) {
+        // Architectural pull handle for slim framed doors & arch doors ('I' vertical pull bar or 'L' lever/L-pull).
+        function drawSlimPullHandle(px, py, pw, ph, atRight, scale, theme, opts = {}) {
+            const hStyle = (opts && opts.handleStyle) || state.handleStyle || 'I';
+            const centerY = (opts && opts.centerY !== undefined) ? opts.centerY : (py + ph / 2);
+
+            if (hStyle === 'L') {
+                const stemW = Math.max(4, Math.round(20 * scale));
+                const stemH = Math.max(28, Math.min(ph * 0.22, Math.round(128 * scale)));
+                const armL = Math.max(22, Math.min(pw * 0.34, Math.round(135 * scale)));
+                const armT = Math.max(4, Math.round(18 * scale));
+                const inset = Math.max(stemW * 2.2, Math.round(35 * scale));
+                const bx = atRight ? px + pw - inset : px + inset;
+                const stemTopY = centerY - stemH * 0.6;
+                const armY = stemTopY + stemH - armT;
+                const armX = atRight ? bx - armL : bx;
+                const armDrawW = atRight ? (armL + stemW / 2) : armL;
+                const sx = bx - stemW / 2;
+                const lw = Math.max(1, 1.2 * scale);
+
+                if (cadScene) {
+                    cadScene.addEntity(new CAD_CORE.RectEntity({ x: sx, y: stemTopY, w: stemW, h: stemH, layer: 'A-HRDW', fillColor: theme.tagBg, color: theme.frameOutline, strokeWidth: 1.1 }));
+                    cadScene.addEntity(new CAD_CORE.RectEntity({ x: armX, y: armY, w: armDrawW, h: armT, layer: 'A-HRDW', fillColor: theme.tagBg, color: theme.frameOutline, strokeWidth: 1.1 }));
+                    cadScene.addEntity(new CAD_CORE.CircleEntity({ cx: bx, cy: armY + armT / 2, r: Math.max(2, stemW * 0.35), layer: 'A-HRDW', fillColor: theme.frameOutline, color: theme.frameOutline }));
+                }
+
+                ctx.save();
+                ctx.fillStyle = theme.tagBg;
+                ctx.strokeStyle = theme.frameOutline;
+                ctx.lineWidth = lw;
+                ctx.beginPath();
+                ctx.roundRect(sx, stemTopY, stemW, stemH, stemW * 0.35);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.roundRect(atRight ? (bx - armL) : sx, armY, armL + stemW / 2, armT, armT * 0.45);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = theme.frameOutline;
+                ctx.beginPath();
+                ctx.arc(bx, stemTopY + stemW * 0.8, Math.max(1.5, stemW * 0.28), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(bx, armY + armT / 2, Math.max(2, stemW * 0.35), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+                return;
+            }
+
             const barW = Math.max(3, Math.round(18 * scale));
             const barH = Math.max(36, Math.min(ph * 0.42, Math.round(300 * scale)));
             const inset = Math.max(barW * 2.4, Math.round(35 * scale));
             const bx = atRight ? px + pw - inset : px + inset;
-            const by = py + ph / 2 - barH / 2;
+            const by = centerY - barH / 2;
 
             if (cadScene) {
                 cadScene.addEntity(new CAD_CORE.RectEntity({ x: bx - barW / 2, y: by, w: barW, h: barH, layer: 'A-HRDW', fillColor: theme.tagBg, color: theme.frameOutline, strokeWidth: 1.1 }));
@@ -6268,7 +7285,7 @@
             const hasFloorSpring = /floor\s*(machine|spring|hinge)|sfs-/i.test(state.hardware || '');
             const doors = panes.filter(p => p.bay.kind === 'door');
             doors.forEach((p, idx) => {
-                const hingedRight = doors.length > 1 && idx === doors.length - 1;
+                const hingedRight = p.bay.hingedRight !== undefined ? p.bay.hingedRight : (doors.length > 1 && idx === doors.length - 1);
                 drawSwingTriangle(p.gx, p.gy, p.gw, p.gh, hingedRight ? 'right' : 'left', theme);
                 drawSlimPullHandle(p.gx, p.gy, p.gw, p.gh, !hingedRight, scale, theme);
 
@@ -6726,6 +7743,20 @@
                     const midPlotY = oy + ph - kickPlotH;
                     drawDimVertical(subX, oy, midPlotY, (state.height - kickMm).toString(), theme, ox - subX, true);
                     drawDimVertical(subX, midPlotY, oy + ph, kickMm.toString(), theme, ox - subX, true);
+                } else if (isArchDoorType(state.type)) {
+                    const archRiseMm = Math.round(Math.min(state.width / 2, state.height * 0.48));
+                    const jambMm = Math.max(0, state.height - archRiseMm);
+                    const archPlotY = oy + Math.round(Math.min(pw / 2, ph * 0.48));
+                    if (archPlotY - oy > 16 && (oy + ph) - archPlotY > 16) {
+                        drawDimVertical(subX, oy, archPlotY, `R${archRiseMm}`, theme, ox - subX, true);
+                        drawDimVertical(subX, archPlotY, oy + ph, jambMm.toString(), theme, ox - subX, true);
+                    }
+                    if (state.type === 'arch_double_door') {
+                        const halfW = Math.round(state.width / 2);
+                        const plotHalf = Math.round(pw / 2);
+                        drawDimHorizontal(ox, ox + plotHalf, subY, halfW.toString(), theme, subY - (oy + ph), true);
+                        drawDimHorizontal(ox + plotHalf, ox + pw, subY, (state.width - halfW).toString(), theme, subY - (oy + ph), true);
+                    }
                 } else if (state.type === 'casement_tower_4bay') {
                     const qMm = Math.round(state.height / 4);
                     const qPlot = Math.round(ph / 4);
@@ -7376,37 +8407,51 @@
             ctx.textBaseline = 'middle';
             ctx.fillText(state.code, padX + 5 + badgeW / 2, topY + blockH / 2);
 
-            // Window Dimensions & Specs
+            // Window Dimensions & Specs (ellipsize left text to guarantee zero overlap with right series/spec column)
+            const fitBannerText = (text, maxW) => {
+                if (maxW <= 20) return '';
+                if (ctx.measureText(text).width <= maxW) return text;
+                let s = text;
+                while (s.length > 4 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+                return s.trimEnd() + '…';
+            };
+            const leftTextX = padX + badgeW + 18;
+            const rightTextX = padX + blockW - 14;
+            const seriesText = String(state.profileSeries || '');
+
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            const seriesW = ctx.measureText(seriesText).width;
+            ctx.fillStyle = seriesCol;
+            ctx.textAlign = 'right';
+            ctx.fillText(seriesText, rightTextX, topY + blockH / 2 - 6);
+
+            const hasGrid = state.showGeorgianBars && (state.georgianBars && state.georgianBars !== 'none' || state.type === 'fixed_georgian');
+            const gridLabel = hasGrid ? ` + Grid` : '';
+            const handleLabel = supportsHandleStyle(state.type) ? ` | ${state.handleStyle === 'L' ? 'L' : 'I'}-Handle` : '';
+            const hwText = state.hardware ? ` | H/W: ${state.hardware.slice(0, 26)}` : '';
+            const rightSub = `Glass: ${state.glassType}${gridLabel}${handleLabel}${hwText}`;
+            ctx.font = '500 8px "Plus Jakarta Sans", sans-serif';
+            const rightSubW = ctx.measureText(rightSub).width;
+            ctx.fillStyle = subCol;
+            ctx.fillText(rightSub, rightTextX, topY + blockH / 2 + 7);
+
             ctx.fillStyle = theme.tagText;
             ctx.font = '700 10.5px "JetBrains Mono", monospace';
             ctx.textAlign = 'left';
             const locText = state.location ? ` [${state.location}]` : '';
             const descText = state.desc ? ` · ${state.desc}` : '';
-            const specTitle = `${state.width} × ${state.height} mm · ${getTypeName(state.type)}${locText}${descText}`;
-            ctx.fillText(specTitle, padX + badgeW + 18, topY + blockH / 2 - 6);
+            const rawSpecTitle = `${state.width} × ${state.height} mm · ${getTypeName(state.type)}${locText}${descText}`;
+            const specTitle = fitBannerText(rawSpecTitle, rightTextX - seriesW - leftTextX - 18);
+            ctx.fillText(specTitle, leftTextX, topY + blockH / 2 - 6);
 
             const areaSqM = ((state.width * state.height) / 1000000).toFixed(2);
             const areaSqFt = (((state.width * state.height) / 1000000) * 10.76391).toFixed(2);
             const wt = state.weight || (parseFloat(areaSqFt) * 1.95).toFixed(1);
-            const subSpec = `Area: ${areaSqFt} Sq.Ft (${areaSqM} m²) | Est. Weight: ${wt} KG | Finish: ${state.colorName || 'WHITE'}`;
-
+            const rawSubSpec = `Area: ${areaSqFt} Sq.Ft (${areaSqM} m²) | Est. Weight: ${wt} KG | Finish: ${state.colorName || 'WHITE'}`;
             ctx.font = '500 8.5px "Plus Jakarta Sans", sans-serif';
             ctx.fillStyle = subCol;
-            ctx.fillText(subSpec, padX + badgeW + 18, topY + blockH / 2 + 7);
-
-            // Series and Standard Tag on Right
-            ctx.textAlign = 'right';
-            ctx.font = '700 9.5px "JetBrains Mono", monospace';
-            ctx.fillStyle = seriesCol;
-            ctx.fillText(state.profileSeries, padX + blockW - 14, topY + blockH / 2 - 6);
-
-            const hasGrid = state.showGeorgianBars && (state.georgianBars && state.georgianBars !== 'none' || state.type === 'fixed_georgian');
-            const gridLabel = hasGrid ? ` + Grid` : '';
-            const hwText = state.hardware ? ` | H/W: ${state.hardware.slice(0, 32)}` : '';
-            const rightSub = `Glass: ${state.glassType}${gridLabel}${hwText}`;
-            ctx.font = '500 8px "Plus Jakarta Sans", sans-serif';
-            ctx.fillStyle = subCol;
-            ctx.fillText(rightSub, padX + blockW - 14, topY + blockH / 2 + 7);
+            const subSpec = fitBannerText(rawSubSpec, rightTextX - rightSubW - leftTextX - 18);
+            ctx.fillText(subSpec, leftTextX, topY + blockH / 2 + 7);
 
             if (cadScene) {
                 cadScene.addEntity(new CAD_CORE.RectEntity({
@@ -7677,7 +8722,7 @@
                         <td class="num">${weight.toFixed(1)} kg</td>
                         <td class="num" title="Outer Frame: ${(metrics.outerFrameM * qty).toFixed(1)}m | Sash: ${(metrics.sashM * qty).toFixed(1)}m | Mullion: ${(metrics.mullionM * qty).toFixed(1)}m">${cutM.toFixed(1)} m</td>
                         <td><span class="finish-pill ${finishClass}">${esc(it.colorName || 'WHITE')}</span></td>
-                        <td class="wrap"><b>${esc(it.profileSeries || 'Standard Series')}</b><div><small class="dim">${esc(it.hardware || 'Standard Espag')}</small></div>${riNote}</td>
+                        <td class="wrap"><b>${esc(it.profileSeries || 'Standard Series')}</b><div><small class="dim">${esc(it.hardware || 'Standard Espag')}${supportsHandleStyle(it.type) ? ` · ${it.handleStyle === 'L' ? 'L' : 'I'}-Handle` : ''}</small></div>${riNote}</td>
                         <td class="wrap">${esc(it.glassType || '5mm Clear')}${meshNote}${gridNote}</td>
                         <td class="num"><input type="number" class="boq-rate-input" min="0" step="10" data-item-idx="${idx}" value="${rate || ''}" placeholder="0"></td>
                         <td class="num strong" data-amount-idx="${idx}">${rate > 0 ? Math.round(amount).toLocaleString('en-IN') : '—'}</td>
@@ -7849,7 +8894,8 @@
                 const rate = Number(item.rate) || 0;
                 const amt = rate > 0 ? Math.round(m.totalAreaSqFt * rate) : 0;
 
-                csv += `${i + 1},${escCsv(item.code)},${escCsv(getTypeName(item.type))},${escCsv(item.desc || '')},${escCsv(item.location || 'Opening')},${item.width},${item.height},${qty},${areaSqFt},${areaSqM},${wt},${m.totalBatchProfileM.toFixed(2)},${escCsv(item.colorName || 'WHITE')},${escCsv(item.profileSeries || '')},${escCsv(item.hardware || '')},${escCsv(item.reinforcement || '')},${escCsv(item.mesh || '')},${escCsv(item.glassType || '')},${escCsv(geoLabel)},${rate},${amt}\r\n`;
+                const hwCsv = supportsHandleStyle(item.type) ? `${item.hardware || ''} (${item.handleStyle === 'L' ? 'L' : 'I'}-Handle)`.trim() : (item.hardware || '');
+                csv += `${i + 1},${escCsv(item.code)},${escCsv(getTypeName(item.type))},${escCsv(item.desc || '')},${escCsv(item.location || 'Opening')},${item.width},${item.height},${qty},${areaSqFt},${areaSqM},${wt},${m.totalBatchProfileM.toFixed(2)},${escCsv(item.colorName || 'WHITE')},${escCsv(item.profileSeries || '')},${escCsv(hwCsv)},${escCsv(item.reinforcement || '')},${escCsv(item.mesh || '')},${escCsv(item.glassType || '')},${escCsv(geoLabel)},${rate},${amt}\r\n`;
             });
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -7903,6 +8949,7 @@
                         weight: item.weight || +((Number(item.width || 925) * Number(item.height || 1525) / 1e6 * 10.76391) * 1.95).toFixed(2),
                         qty: Math.max(1, parseInt(item.qty, 10) || 1),
                         flipHorizontal: !!item.flipHorizontal,
+                        handleStyle: item.handleStyle === 'L' ? 'L' : 'I',
                         georgianBars: item.georgianBars || (item.type === 'fixed_georgian' ? 'auto' : 'none'),
                         georgianCols: Number(item.georgianCols) || 2,
                         georgianRows: Number(item.georgianRows) || 3
@@ -8990,6 +10037,8 @@
                     if (hwEl) hwEl.value = state.hardware;
                     setSelectValue(document.getElementById('selectReinforcement'), state.reinforcement);
                     setSelectValue(document.getElementById('selectMesh'), state.mesh);
+                    const handleEl = document.querySelector(`input[name="handleStyle"][value="${state.handleStyle === 'L' ? 'L' : 'I'}"]`);
+                    if (handleEl) handleEl.checked = true;
                     syncActiveCardFromState();
                     updateConditionalControls();
                     updateStats();
@@ -9290,12 +10339,28 @@
                     state.glassType = e.target.value;
                     if (isShowerType(state.type)) state.weight = showerGlassWeight();
                     if (isSlimType(state.type)) state.weight = slimGlassWeight();
+                    if (isArchDoorType(state.type)) {
+                        state.weight = archDoorGlassWeight(state.width, state.height, state.glassType);
+                    }
                     syncActiveCardFromState();
                     updateStats();
                     render();
                     recordHistorySnapshot();
                 });
             }
+
+            // Handle Style Selector (I-Handle vs L-Handle)
+            document.querySelectorAll('input[name="handleStyle"]').forEach(radio => {
+                radio.addEventListener('change', e => {
+                    if (!e.target.checked) return;
+                    state.handleStyle = e.target.value === 'L' ? 'L' : 'I';
+                    syncActiveCardFromState();
+                    updateStats();
+                    render();
+                    recordHistorySnapshot();
+                    showToast(`Handle switched to ${state.handleStyle}-Handle`);
+                });
+            });
 
             // Slim partition system selection (SMG / Ozone / Grayzo)
             populateSlimSystemSelect();

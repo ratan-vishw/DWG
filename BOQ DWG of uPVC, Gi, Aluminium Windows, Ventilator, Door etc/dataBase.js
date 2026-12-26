@@ -752,6 +752,52 @@
                 "mesh": "None"
         },
         {
+                "id": "DR_ARCH",
+                "category": "doors",
+                "isPdf": false,
+                "name": "Arched Double Swing Door",
+                "type": "arch_double_door",
+                "code": "AD1",
+                "width": 1600,
+                "height": 2400,
+                "transomHeight": 800,
+                "mullionWidth": 800,
+                "profileColor": "#111827",
+                "colorName": "BLACK",
+                "profileSeries": "Minimal Slim Aluminium Profile",
+                "glassType": "8mm Clear Toughened Glass",
+                "weight": 71.3,
+                "handleStyle": "I",
+                "desc": "Arched Double Door w/ Inner Arch Trim",
+                "location": "Main Entrance / Living Arch",
+                "hardware": "Concealed Arch Pivot Hinges + Dual Architectural Pull Handles + Magnetic Catch",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
+        },
+        {
+                "id": "DR_ARCH_1",
+                "category": "doors",
+                "isPdf": false,
+                "name": "Arched Single Swing Door",
+                "type": "arch_single_door",
+                "code": "AS1",
+                "width": 915,
+                "height": 2100,
+                "transomHeight": 458,
+                "mullionWidth": 915,
+                "profileColor": "#111827",
+                "colorName": "BLACK",
+                "profileSeries": "Minimal Slim Aluminium Profile",
+                "glassType": "8mm Clear Toughened Glass",
+                "weight": 36.64,
+                "handleStyle": "I",
+                "desc": "Single Arched Door w/ Inner Arch Trim",
+                "location": "Entry / Passage Arch",
+                "hardware": "Concealed Arch Pivot Hinges + Architectural Pull Handle + Magnetic Catch",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
+        },
+        {
                 "id": "V_LOUV",
                 "category": "ventilator",
                 "isPdf": false,
@@ -1116,6 +1162,54 @@
                 "desc": "SMG SP-25 · fixed glazed partition",
                 "location": "Conference Room Acoustic Partition",
                 "hardware": "SP-25-PC Corner Cleats + SP-D-10 Glass Dividers + EPDM Acoustic Gasket",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
+        },
+        {
+                "id": "SL5",
+                "category": "slim",
+                "isPdf": false,
+                "name": "SL5 - Slim 3-Bay Partition (Fix + Door + Fix)",
+                "type": "slim_partition_fix_door_fix",
+                "code": "SL5",
+                "width": 2400,
+                "height": 2400,
+                "transomHeight": 2400,
+                "mullionWidth": 800,
+                "slimSystem": "SMG_16_45",
+                "profileColor": "#111827",
+                "colorName": "BLACK",
+                "profileSeries": "SMG - Slim Profile 16×45 (SP-16 Series)",
+                "glassType": "8mm Clear Toughened Glass",
+                "weight": 115.2,
+                "handleStyle": "I",
+                "desc": "Fix + Center Door + Fix (I/L Handle)",
+                "location": "Office / Study Partition",
+                "hardware": "Slim Concealed Pivot Hinge + I/L Handle + EPDM Acoustic Gasket",
+                "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
+                "mesh": "None"
+        },
+        {
+                "id": "SL6",
+                "category": "slim",
+                "isPdf": false,
+                "name": "SL6 - Slim 2-Bay Partition (Fix + Door, L-Handle)",
+                "type": "slim_partition_fix_door",
+                "code": "SL6",
+                "width": 1500,
+                "height": 2400,
+                "transomHeight": 2400,
+                "mullionWidth": 900,
+                "slimSystem": "SMG_16_45",
+                "profileColor": "#111827",
+                "colorName": "BLACK",
+                "profileSeries": "SMG - Slim Profile 16×45 (SP-16 Series)",
+                "glassType": "8mm Clear Toughened Glass",
+                "weight": 72,
+                "handleStyle": "L",
+                "desc": "Fix Partition + Door (L-Handle)",
+                "location": "Office / Study Partition",
+                "hardware": "Slim Concealed Pivot Hinge + L-Handle / I-Handle + EPDM Acoustic Gasket",
                 "reinforcement": "6063-T6 Extruded Architectural Aluminium Alloy",
                 "mesh": "None"
         },
@@ -2065,6 +2159,8 @@
             casement_door_midrail: 'MD1',
             double_door_french: 'FD1',
             door_with_transom: 'DT1',
+            arch_double_door: 'AD1',
+            arch_single_door: 'AS1',
             // Ventilators
             vent_louver_fan: 'V1',
             vent_double_bay: 'V2',
@@ -2082,6 +2178,8 @@
             slim_partition_sliding: 'SL2',
             slim_partition_double: 'SL3',
             slim_partition_fixed: 'SL4',
+            slim_partition_fix_door_fix: 'SL5',
+            slim_partition_fix_door: 'SL6',
             // PT Doors (180° Flat Swing + Sliding)
             pt_door_1_1: 'PT1',
             pt_door_1_2: 'PT2',
@@ -2121,6 +2219,8 @@
             casement_door_midrail: 'Door w/ Kickplate',
             double_door_french: 'French Double Door',
             door_with_transom: 'Door w/ Top Fanlight',
+            arch_double_door: 'Arched Double Door',
+            arch_single_door: 'Arched Single Door',
             sliding_2track: '2-Track Slider',
             sliding_3track: '3-Track Slider + Mesh',
             sliding_3track_3sash: '3-Track 3-Sash Slider',
@@ -2140,6 +2240,8 @@
             slim_partition_sliding: 'Slim Partition (2-Panel Sliding)',
             slim_partition_double: 'Slim Partition (Double Swing)',
             slim_partition_fixed: 'Slim Partition (Fixed Glazed)',
+            slim_partition_fix_door_fix: 'Slim Partition (Fix + Door + Fix)',
+            slim_partition_fix_door: 'Slim Partition (Fix + Door)',
             sliding_folding_2panel: 'Bi-Fold 2-Leaf Partition',
             sliding_folding_3panel: 'Sliding Folding 3-Leaf Partition',
             sliding_folding_4panel: 'Bi-Fold 4-Leaf Partition',
@@ -2268,11 +2370,11 @@
             const validTypes = [
                 'casement_single', 'casement_transom', 'casement_double_fix_open', 'casement_french', 'casement_triple',
                 'casement_top_hung', 'tilt_and_turn', 'casement_tower_4bay', 'fixed_window', 'fixed_2bay', 'fixed_3bay',
-                'fixed_georgian', 'casement_door', 'casement_door_midrail', 'double_door_french', 'door_with_transom',
+                'fixed_georgian', 'casement_door', 'casement_door_midrail', 'double_door_french', 'door_with_transom', 'arch_double_door', 'arch_single_door',
                 'sliding_2track', 'sliding_3track', 'sliding_3track_3sash', 'sliding_4panel', 'sliding_transom',
                 'vent_louver_fan', 'vent_double_bay', 'vent_double_bay_fix', 'vent_wide_fan', 'vent_louver_only', 'vent_fan_only', 'vent_top_hung',
                 'shower_2bay_rod', 'shower_2bay_stepped', 'shower_3bay_hafele',
-                'slim_partition_swing', 'slim_partition_sliding', 'slim_partition_double', 'slim_partition_fixed',
+                'slim_partition_swing', 'slim_partition_sliding', 'slim_partition_double', 'slim_partition_fixed', 'slim_partition_fix_door_fix', 'slim_partition_fix_door',
                 'pt_door_1_1', 'pt_door_1_2',
                 'sliding_folding_2panel', 'sliding_folding_3panel', 'sliding_folding_4panel', 'sliding_folding_6panel',
                 'telescopic_1fix_1slide', 'telescopic_1fix_2slide', 'telescopic_1fix_3slide',
@@ -2300,6 +2402,8 @@
                 if (/(bi[\s-]*fold|folding).*3|sf3/i.test(s)) return 'sliding_folding_3panel';
                 if (/bi[\s-]*fold|folding|bf2/i.test(s)) return 'sliding_folding_2panel';
                 if (/10\s*[x×]\s*14|minimal.*fix|sp10/i.test(s)) return 'slim_minimal_fixed';
+                if (/fix.*door.*fix|sl5|3[\s-]*bay.*slim/i.test(s)) return 'slim_partition_fix_door_fix';
+                if (/fix\s*(?:partition)?\s*[+&,\s]*door|sl6/i.test(s)) return 'slim_partition_fix_door';
                 if (/slim.*double|grayzo|sl3/i.test(s)) return 'slim_partition_double';
                 if (/slim.*slid|ozone|sl2/i.test(s)) return 'slim_partition_sliding';
                 if (/slim.*fix|sl4/i.test(s)) return 'slim_partition_fixed';
@@ -2318,6 +2422,8 @@
 
                 if (/tilt.*turn/i.test(s)) return 'tilt_and_turn';
                 if (/tower|4\s*tier|4\s*bay\s*case/i.test(s)) return 'casement_tower_4bay';
+                if (/arch.*single|single.*arch|as1/i.test(s)) return 'arch_single_door';
+                if (/arch.*(door|double)|ad1/i.test(s)) return 'arch_double_door';
                 if (/french\s*door|double\s*door/i.test(s)) return 'double_door_french';
                 if (/mid\s*rail|kick\s*plate/i.test(s)) return 'casement_door_midrail';
                 if (/door.*transom|door.*fanlight/i.test(s)) return 'door_with_transom';
